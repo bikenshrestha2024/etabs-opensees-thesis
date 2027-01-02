@@ -4,7 +4,28 @@
 
 ## Scope of this edition
 
-Board 56 uses the [published summaries](../20261231_FINAL_RUNS/QuickResults/Sizes) at `b9c5acc50` through M3 Hector Mine YX part 2. There are 45 short intervals, comprising seven original windows and 38 later windows. The main queue counts the later windows separately. The source identities come from the [Form 46 archive](../20270102_FORM46). Pending publications and running cases are outside this edition.
+Board 58 joins the [published summaries](../20261231_FINAL_RUNS/QuickResults/Sizes) with the [Form 46 archive](../20270102_FORM46). See **Overview** and **NLTHA windows** for the counts and identities in the exported edition. The main queue counts the later windows separately from the seven original windows. The live viewer may show newer published rows. Only complete section pairs with matching run, layout, earthquake, orientation and part are used. A pending native assignment excludes that window from reinforcement groups. Each unavailable corrected wall peak stays blank.
+
+### Section comparisons
+
+The Board 58 review matched 49 published intervals through M0 Hector Mine XY part 1. The 1,186 project checks are separate from the section references. The following ratios summarize the specific matched set. Newly published pages may provide additional arithmetic operands.
+
+| Sampled comparison | Peak | Intervals above one |
+|---|---:|---:|
+| Whole wall N–M, expected plate yield 379.5 MPa | 0.98215 | 0 |
+| Whole wall N–M, model plate yield 345 MPa | 1.05748 | 5 |
+| Whole wall N–M, reduced sensitivity 310.5 MPa | 1.14537 | 17 |
+| Signed coupling beam diagonal demand | 1.16780 | 42 |
+
+M5 Northridge XY governs the three wall comparisons. The legacy 0.98088 peak used the wrong modulus. M5 Northridge YX governs the signed diagonal check. These results leave transfer and detailing open.
+
+- **Wall envelopes** shows the whole-pier axial force and bending interaction for concrete, reinforcement and plate. The old comparison used the numeric modulus in kN/m² directly as MPa, a factor of 1,000 too high. The corrected replay uses E = 200,000 MPa. The plate yield inputs are 345 MPa for the J2 model, 379.5 MPa for the expected-strength comparison and 310.5 MPa for sensitivity. Each maximum retains its own cut, local time and simultaneous forces. The reported V is outside this N–M calculation. See [wall replay](../20270102_FORM46/wall_replay58.py).
+- **Section comparisons** shows the model-strength wall peak alongside the sampled plate peak and the independently recovered all-step plate N–M–V peak. For M0 Hector Mine YX part 1 the latter two are 0.85820 and 0.86374. They may occur at different cuts and times. Web shear, restraint, interface and anchorage remain independent checks.
+- For coupling beams, **Signed diagonals** adds the tension contribution to shear and bending. The numerator is |V| + 2|M|/L + max(N, 0) tan θ for tension-positive N. The earlier sampled reference used |N|. The M5 Northridge YX part 1 signed peak is 1.16780 for beam 722 at 4.74 s. The earlier 1.18161 belongs to beam 836 at 2.30 s. Verify compression transfer, anchorage and the assumed hinge response separately. See [sampled section checks](../20261231_FINAL_RUNS/real_sections.py).
+
+### Earlier baseline for comparison
+
+These figures refer to the Board 56 snapshot at `b9c5acc50` through M3 Hector Mine YX part 2. They remain available to distinguish the earlier 45 windows from subsequent publications.
 
 | Evidence | Result | Interpretation |
 |---|---:|---|
@@ -33,7 +54,7 @@ The [NBC 105:2025 code](https://ebps.kathmandu.gov.np/UploadFiles/NBC_105_2025_S
 - The linear snapshots contain the derived tables for 25 storeys in each of seven layouts. The build compares elastic case identities, wall dimensions, weights, Rayleigh periods, gravity reactions, 378 saved combinations, 700 ESM rows, 2,688 E0 modal rows and 2,100 MRSM storey rows. MRSM recombines signed modal forces with equal damping and checks 84 force scaling cases. Model/source equivalence beyond the recorded identities needs independent confirmation.
 - Run `python docs/validation/20270102_NBC_BOOK/build_book.py <staging-directory> --snapshot` only where the saved elastic cases and model views are installed. Compare the seven deterministic gzip files with Manifest.json. Views.json records the 14 Studio files and seven Revit IFC member views. Neither raw accelerograms nor private analysis folders belong in this chapter.
 - Run `python docs/validation/20270102_NBC_BOOK/build_book.py <staging-directory>` to prepare the Office pair from installed snapshots and published nonlinear files. Inspect the dated examples and source checks before publishing another edition. Do not replace a newer edition. The shared report index verifies both files. Form 47 reads the current published nonlinear summary and does not open any workers.
-- The workbook and seven Word chapters use the same published summary and verified linear tables as Form 47. Formula inputs do not recompute the underlying analysis, snapshots or curated summary. The stored schedules are linked by table identity, as the published label “earlier” covers both original and earlier reinforcement.
+- The workbook and eight Word chapters use the same published summary and verified linear tables as Form 47. Formula inputs do not recompute the underlying analysis, snapshots or curated summary. The stored schedules are linked by table identity, as the published label “earlier” covers both original and earlier reinforcement.
 
 ## Source notes
 

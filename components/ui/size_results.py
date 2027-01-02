@@ -63,7 +63,7 @@ FAMILY_CHECKS = {
     "Storeys": {"drift"},
 }
 SECTIONS = {                                                                   # real_sections.py: two comparisons with all forces of the same moment
-    "wall_section": ("Whole wall section, concrete, bars and plate together", "Plate alone", "plate_use", "plate_strain"),
+    "wall_section": ("Published wall N–M, see Form 46 Wall envelopes for corrected stiffness", "Plate alone", "plate_use", "plate_strain"),
     "coupling_signed": ("Coupling beam diagonals, only tension adds to the shear", "Compression counted like tension", "coupling_shear", "coupling_turn"),
 }
 SHEET = 7.4, 7.2                                                               # inches of a drawing

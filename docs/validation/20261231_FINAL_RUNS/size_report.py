@@ -200,17 +200,15 @@ def page(target, checks):
         text += [f"## {view}", "", line(heads), line(["---"] * len(heads)), *map(line, rows), ""]
     found = list(shown.sections(data))
     if found:
-        text += ["## Whole sections at the real strength", "", SECTION_NOTE, "", line(SECTION_HEADS), line(["---"] * len(SECTION_HEADS)), *map(line, section_rows(found)), ""]
+        text += ["## Published section comparisons", "", SECTION_NOTE, "", line(SECTION_HEADS), line(["---"] * len(SECTION_HEADS)), *map(line, section_rows(found)), ""]
     text += [check_runs.page(checks), "## Pictures", "", *(f"![{title}]({path.name})\n" for _, title, path in pictures(target, data)), "## Notes", "", *(f"- {n}" for n in NOTE), "",
              "Tables: [Sizes](Sizes.csv), [Response](Response.csv), [Checks](Checks.csv), [Results](Results.csv), [Linear](Linear.csv), [Methods](Methods.csv) (gravity, ESM and MRSM apart), [Dampers](Dampers.csv), [Sections](Sections.csv) (whole wall section and coupling beam diagonals). Written by `size_report.py`.", ""]
     (target / "README.md").write_text("\n".join(text), encoding="utf-8", newline="\n")
 
 
-SECTION_NOTE = ("Whole wall section takes the concrete, the bars and the steel plate of a pier together, with the axial force and bending of the same moment. "
-                "The wall ends are confined, bars have 550 MPa and the plate 1.1 Fy. Strain at the edge is 0.003 (ACI 318-25 §22.2.2, pp. 439–440). "
-                "The plate alone carries only its own part of the forces. In a coupling beam tension loads the diagonals and compression does not. "
-                "A coupling beam at 1 yields as planned. The tension beside it is not in the hinge of the model, so its shear would be lower by that share. "
-                "The comparisons are for information. The strain of the plate and the rotation of the beam decide.")
+SECTION_NOTE = ("Published wall N–M uses plate yield 1.1 Fy. Historical exports mixed kN/m² with MPa. "
+                "Use Form 46 Wall envelopes for corrected stiffness and the 345 MPa check. "
+                "The beam sensitivity adds tensile N only. Check compression transfer, anchorage and rotation independently.")
 SECTION_HEADS = "Comparison", "Highest", "Run", "Storey, member", "Runs above 1", "Earlier comparison", "Its highest", "Decided by"
 
 
@@ -860,7 +858,7 @@ def office(source, target):
               r["where"], f"{r['status']} · {r['coverage']}") for r in made["By method"].rows],
             (1.45, .85, .85, .85, .85, 1.5, 1.65), (0, 5, 6))
     if data.get("Sections"):
-        w.heading("Whole sections at the real strength")
+        w.heading("Published section comparisons")
         w.text(SECTION_NOTE)
         w.table("Whole wall section and coupling beam diagonals, highest of all runs", SECTION_HEADS, section_rows(shown.sections(data)), (1.6, .6, 1.2, 1.1, .65, 1.1, .6, .9), (0, 2, 3, 5, 7))
     w.heading("Drift, top displacement and base shear")

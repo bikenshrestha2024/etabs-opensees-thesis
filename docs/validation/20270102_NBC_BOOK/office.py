@@ -27,6 +27,8 @@ REFS = [
      "https://link.springer.com/article/10.1007/s42452-026-09861-x"),
 ]
 NOTES = {
+ "Section comparisons": "N, V, M, location and time refer to the new sampled peak only. The earlier and transfer peaks may occur at other times or locations. Pending pairs have no new values. See Basis for assumptions.",
+ "Wall envelopes": "Whole pier N–M only at E = 200,000 MPa. Model J2 uses 345 MPa, expected 379.5 and reduced 310.5. Legacy used kN/m² as MPa. The model peak has its own location and time.",
  "Calculation audit": "Recomputed minus saved. Inspect beyond 0.001 kN or 0.000001 for periods and factors. Gravity and weight repeat by case. These tolerances check arithmetic only.",
  "System benchmark": "NBC Table 5-2 rows 20 and 10. Only R and Ω change at the saved period, weight and spectrum. Check the dual system and frame capacity independently.",
  "Native strains": "Direct recorder peaks. Compression and limit are dimensionless. Compare separate material regions. Peaking times and locations can differ.",
@@ -171,7 +173,7 @@ def spreadsheet(path, t, overview):
         start.set_row(0, 35)
         start.merge_range("A1:L1", "47    /    NBC 105:2025     •     M0–M6 calculation book", title)
         start.set_row(1, 30)
-        start.merge_range("A2:L2", f"{len(t['NLTHA windows'])} published windows   /   {len(t['NLTHA checks'])} project checks   /   Design open. Review the force path and deformation capacity separately.", sub)
+        start.merge_range("A2:L2", f"{len(t['NLTHA windows'])} published windows   /   {len(t['NLTHA checks'])} project checks   /   Design open.   " + book.section_summary(t), sub)
         start.merge_range("A3:L3", "ULS   ·   V = ESM benchmark   ·   CQC = unscaled MRSM at zero eccentricity   ·   Original = four legs, earlier = six legs, latest = line bars. Motion sets differ.", sub)
         start.set_row(3, 31)
         start.write_row(3, 0, list(overview[0]), header)
@@ -224,7 +226,7 @@ def spreadsheet(path, t, overview):
                 width = min(64, max(15, len(k)+3, max((len(str(r[k]))+2 for r in rows if isinstance(r[k],str)),default=0)))
                 widths.append(width)
                 ws.set_column(j,j,width)
-                if k.endswith("D/C") or k == "Reference ratio":
+                if k.endswith("D/C") or k in ("Reference ratio", "Earlier peak", "Transfer peak"):
                     ws.conditional_format(4,j,len(rows)+3,j,{"type":"cell","criteria":">","value":1,"format":alert})
                 if k == "Arithmetic":
                     ws.conditional_format(4,j,len(rows)+3,j,{"type":"text","criteria":"containing","value":"Inspect","format":alert})
@@ -341,9 +343,10 @@ def report(path,t,overview):
     heading("01     /     Engineering decision","NBC 105 calculation book",True)
     note("Use D/C for each action.","A value at or below one addresses the chosen limit only. Classify the action and verify its demand, capacity, material basis and performance objective before accepting it.")
     note("Form 46",f"{len(t['NLTHA windows'])} published short ULS windows. {inside['Inside']} inside the project limits, {inside['Over']} over and {inside['Incomplete']} incomplete. No full-record suite decision follows from these windows.")
+    note("Section review",book.section_summary(t)+". See chapter 7 for scope.")
     counts = Counter(r["Bars"] for r in t["NLTHA windows"])
     graphic([(f"{label} ({counts[k]})",k.title()+" D/C") for k,label in book.SCHEDULES.items()],"Peak project D/C",True)
-    note("Read by schedule.",f"The first {counts['original']} windows predate the main queue. The remaining {sum(counts.values())-counts['original']} include two later schedules. The earthquake sets differ, so peaks alone cannot establish a benefit from detailing or damping.")
+    note("Read by schedule.",f"{counts['original']} original and {counts['earlier'] + counts['latest']} later windows have verified schedules. Pending schedule checks exclude {counts['unverified']} windows from this chart. Earthquake sets differ, so peaks alone cannot establish the benefit of a change.")
     table(("Decision","Evidence required"),[
         ("Force-controlled","Protect shear, axial load paths, joints, connections, anchorage and collectors against the applicable force demands."),
         ("Deformation-controlled","Compare strain, rotation and shortening with substantiated cyclic limits for the actual detailing and load history."),
@@ -415,7 +418,41 @@ def report(path,t,overview):
            for m in book.LAYOUTS],(.77,.85,.8,.8,.83,1.51,1.21))
     note("Record identity","The first three counts are published short windows by installed reinforcement. The NLTHA windows sheet retains the original summary label and the installed table hash. A missing operand leaves the division blank.")
 
-    heading("07     /     Basis and further evidence","Before an overall acceptance decision")
+    heading("07     /     Section comparisons","Whole walls and signed beam forces")
+    sections = t["Section comparisons"]
+    matched = [r for r in sections if r["Evidence"] == "Matched"]
+    pairs = Counter(r["Evidence"] for r in t["Wall envelopes"])
+    note("Publication",f"{pairs['Matched']} intervals have both comparisons, corrected wall envelopes and verified schedules. "
+         f"Pending checks cover {pairs['Pending pair']} pairs, {pairs['Pending schedule']} schedules and "
+         f"{pairs['Pending wall envelope']} corrected wall envelopes. Each action uses its matched intervals.")
+    by_schedule, controls = [], []
+    for action, *_ in book.SECTIONS.values():
+        cases = [r for r in matched if r["Action"] == action]
+        for bars in book.SCHEDULES:
+            rows = [r for r in cases if r["Bars"] == bars]
+            if rows:
+                by_schedule.append((action, bars, len(rows), sum(r["Reference ratio"] > 1 for r in rows),
+                                    f"{max(r['Reference ratio'] for r in rows):.5f}",
+                                    f"{max(r['Earlier peak'] for r in rows):.5f}"))
+        if cases:
+            high = max(cases, key=lambda r:r["Reference ratio"])
+            location = str(high["Location"]) if high["Storey"] is None else f"S{high['Storey']} · {high['Location']}"
+            controls.append((f"{high['Layout']} {high['Interval']}", location,
+                             f"{high['Local time (s)']:.4f}",*[f"{high[k]:,.1f}" for k in ("N (kN)","V (kN)","M (kN·m)")]))
+    table(("Comparison","Bars","Runs","Over 1","Peak","Earlier peak"),by_schedule,(1.73,1.0,.72,.85,1.06,1.41))
+    note("Earlier peaks","The separate sampled peaks use the plate alone or treat compression as tension. Check all-step wall cuts separately.")
+    if controls:
+        table(("Interval","Peak location","Time, s","N, kN","V, kN","M, kN·m"),controls,(1.39,1.62,.74,1.,1.,1.02))
+        note("Peak samples","Each row gives concurrent forces at local time. N is positive in compression for piers and in tension for coupling beams.")
+    corrected = [r for r in t["Wall envelopes"] if r["Evidence"] == "Matched"]
+    if corrected:
+        values = [f"{fy} MPa at {max(r[k] for r in corrected):.5f}" for fy,k in
+                  ((379.5,"Expected D/C"), (345,"Model Fy D/C"), (310.5,"Reduced Fy D/C"))]
+        note("Corrected N–M peaks",", ".join(values)+". Legacy calculations used 200,000,000 kN/m² as MPa, overstating E by 1,000.")
+    note("Wall",book.SECTION_BASIS["wall_section"])
+    note("Beam",book.SECTION_BASIS["coupling_signed"]+" The sampled numerator is |V| + 2|M|/L + max(N, 0) tan θ.")
+
+    heading("08     /     Basis and further evidence","Before an overall acceptance decision")
     note("NBC 105:2025 §§1.2 and 9.3","Retain NBC minimum forces. Verify 3D behaviour, gravity, P–Δ, inherent torsion, hysteresis, degradation and damping. Use hazard-compatible paired components, the lower fitted factor for both and both axis permutations.")
     note("Records","Check the target C(T)/Ωu from Tn to √Rμ × T1 and the factor range 0.33–3. Check Δt ≤ min(record step, T1/100, Tn, 0.01 s). Evaluate full independent records. Below seven take maxima, above seven take means. Resolve exactly seven with the authority.")
     note("Drift","The printed §9.3.3.1 refers to §5.6. Numerical limits appear in §5.5.3 at 2.5% ULS and 0.6% SLS. Confirm the cross-reference. A short-window end displacement is not residual drift.")

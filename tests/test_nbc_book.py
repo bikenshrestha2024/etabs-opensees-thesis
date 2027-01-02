@@ -63,6 +63,37 @@ def test_updated_m3_rejects_a_mismatched_publication():
         book._recorders(data)
 
 
+def test_section_rows_with_missing_pair_or_pending_schedule():
+    from components.ui import section58
+    data = book.sizes.read(book.sizes.FOLDER)
+    source = next(r for r in data["Response"] if r["run"] == "OutriggerBeamsT3_M5_Northridge_YX_ULS_1")
+    raw = [r for r in data["Sections"] if r["run"] == source["run"]]
+    meta = {"Interval": "Northridge YX", "Bars": "unverified"}
+    case = {"Response": [source], "Sections": raw}
+    verified = section58.verified(case)[source["run"]]
+    fake = {name: {"Reference ratio": 9} for name in ("Plate N-M-V", "Coupling transfer")}
+    pending = list(book._section_rows(source, meta, verified, fake, {}))
+    assert all(r["Evidence"] == "Pending schedule" and r["Transfer peak"] is None for r in pending)
+    assert section58.verified(dict(case, Sections=raw[:1])) == {}
+    empty = list(book._section_rows(source, meta, {}, fake, {}))
+    assert all(r["Evidence"] == "Pending pair" and r["Reference ratio"] is None
+               and r["Earlier peak"] is None and r["N (kN)"] is None for r in empty)
+    with pytest.raises(ValueError, match="identity mismatch"):
+        section58.verified(dict(case, Sections=[dict(raw[0], direction="XY"), raw[1]]))
+    installed = dict(meta, Bars="latest")
+    incomplete = list(book._section_rows(source, installed, verified, {}, {}))
+    wall, = (r for r in incomplete if r["N positive"] == "Compression")
+    assert wall["Evidence"] == "Pending wall envelope"
+    assert wall["Reference ratio"] is None and wall["Local time (s)"] is None
+    # A different pier and clock govern the corrected strength. Never carry over legacy forces.
+    replacement = {"Model Fy D/C": 1.02, "Model pier": "test pier", "Model time (s)": .9,
+                   "Model N (kN)": 100., "Model M (kNm)": -90., "Model V (kN)": 1.}
+    corrected = list(book._section_rows(source, installed, verified, {}, {}, replacement))
+    result, = (r for r in corrected if r["N positive"] == "Compression")
+    assert (result["Location"], result["Local time (s)"], result["Reference ratio"]) == ("test pier", .9, 1.02)
+    assert result["Earlier peak"] == verified["wall_section"]["beside"]
+
+
 def test_windows_do_not_become_acceptance_and_revisions_stay_distinct():
     data = book.sizes.read(book.sizes.FOLDER)
     joined = book.evidence(data)
@@ -81,6 +112,23 @@ def test_windows_do_not_become_acceptance_and_revisions_stay_distinct():
         assert len(t["Native strains"]) == 6 * len(matched)
         assert all(r["Locations"] == (100 if r["Comparison"] == "Coupling transfer" else 225)
                    for r in t["Transfer review"] if r["Bars"] in book.SCHEDULES)
+        assert len(t["Section comparisons"]) == len(book.SECTIONS) * len(t["NLTHA windows"])
+        assert len(t["Wall envelopes"]) == len(t["NLTHA windows"])
+        for r in t["Wall envelopes"]:
+            if r["Evidence"] == "Matched":
+                corrected = joined[7][r["Run"]]
+                for k in ("Expected D/C", "Model Fy D/C", "Reduced Fy D/C", "Model pier", "Model time (s)"):
+                    assert r[k] == corrected[k]
+            elif r["Evidence"] == "Pending wall envelope":
+                assert r["Model Fy D/C"] is None
+        for r in t["Section comparisons"]:
+            if r["Evidence"] == "Matched":
+                assert r["Bars"] in book.SCHEDULES
+                assert r["Reference ratio"] >= 0 and r["Transfer peak"] is not None
+                if r["N positive"] == "Tension":
+                    assert r["Reference ratio"] <= r["Earlier peak"] + 1e-5
+            if r["Bars"] == "unverified":
+                assert r["Transfer peak"] is None
         for r in t["Native strains"]:
             assert r["Reference ratio"] == pytest.approx(r["Compression"] / r["Limit"])
             if r["Region"] == "Beam cover" and r["Reference ratio"] >= 1:
@@ -89,6 +137,11 @@ def test_windows_do_not_become_acceptance_and_revisions_stay_distinct():
             assert not t["FVD demand"]
             chi = [r for r in t["Motion coverage"] if r["Earthquake"] == "Chi-Chi"]
             assert {r["Bars"] for r in chi} == {"earlier", "latest"}
+            wall, = (r for r in t["Section comparisons"] if r["Run"] == "OutriggerBeamsT3_M0_Hector-Mine_YX_ULS_1"
+                     and r["N positive"] == "Compression")
+            assert wall["Earlier peak"] == pytest.approx(.8582)
+            assert wall["Transfer peak"] == pytest.approx(.863735)
+            assert wall["Transfer time (s)"] == pytest.approx(1.81)
         if m == "M2":
             assert any("Hector Mine YX" in r["Interval"] and r["Comparison"] == "Coupling transfer"
                        and r["Reference ratio"] == pytest.approx(1.14728, abs=.00001) for r in t["Transfer review"])
@@ -97,9 +150,22 @@ def test_windows_do_not_become_acceptance_and_revisions_stay_distinct():
             assert m3["Bars"] == "latest" and m3["D/C"] == pytest.approx(.5624)
             assert max(r["Reference ratio"] for r in t["Transfer review"] if r["Comparison"] == "Net RC"
                        and r["Bars"] == "original") == pytest.approx(1.70484, abs=.000005)
+        if m == "M5":
+            wall, = (r for r in t["Section comparisons"] if r["Run"] == "OutriggerBeamsT3_M5_Northridge_XY_ULS_1"
+                     and r["N positive"] == "Compression")
+            assert (wall["Earlier peak"], wall["Project D/C"]) == pytest.approx((1.21644,.39573))
+            assert wall["Reference ratio"] == joined[7].get(wall["Run"], {}).get("Model Fy D/C")
+            assert wall["Reference ratio"] == pytest.approx(1.05748, abs=.000005)
+            assert "345 MPa" in book.section_summary(t)
+            signed, = (r for r in t["Section comparisons"] if r["Run"] == "OutriggerBeamsT3_M5_Northridge_YX_ULS_1"
+                       and r["N positive"] == "Tension")
+            assert signed["Location"] == "722" and signed["Transfer location"] == "836"
+            assert (signed["Reference ratio"],signed["N (kN)"],signed["Project D/C"]) == pytest.approx((1.16780,1763.9,.24408))
         found.extend(t["NLTHA checks"])
-    assert schedules == {"original": 7, "earlier": 12, "latest": 26}
-    assert crossings == pytest.approx({("M1","287"): 1.04009, ("M1","641"): 1.00268, ("M1","321"): 1.06819}, abs=.000005)
+    assert set(schedules) == set(book.SCHEDULES)
+    assert schedules == Counter(r["schedule"].split(" · ")[0].lower() for r in joined[5].values())
+    for beam, value in (("287",1.04009),("641",1.00268),("321",1.06819)):
+        assert crossings["M1",beam] == pytest.approx(value, abs=.000005)
     assert len(found) == len(data["Checks"])
     assert any(r["Arithmetic"] == "Summary only" and r["Division"] is None for r in found)
     assert any(r["Key"] == "axial_use" and r["Arithmetic"] == "Matches" for r in found)

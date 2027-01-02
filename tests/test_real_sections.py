@@ -92,4 +92,4 @@ def test_reports_show_both_comparisons(real_sections, tmp_path, monkeypatch):
         shutil.copyfile(size_results.FOLDER / f"{name}.csv", tmp_path / f"{name}.csv")
     monkeypatch.setattr(size_report, "pictures", lambda target, data: ())
     size_report.page(tmp_path, [dict(r, use=float(r["use"])) for r in data["Checks"]])
-    assert "## Whole sections at the real strength" in (tmp_path / "README.md").read_text(encoding="utf-8")
+    assert "## Published section comparisons" in (tmp_path / "README.md").read_text(encoding="utf-8")

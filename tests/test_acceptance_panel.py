@@ -18,6 +18,12 @@ def test_ratios_and_zero():
     assert panel._cell(None) == "—"
 
 
+@pytest.mark.parametrize("number, text", [(0, "0.00000"), (1, "1.00000"), (.7710032, "0.77100"),
+                                          ("1.000001", "1.000001"), (.999999, "0.999999")])
+def test_review_ratios_preserve_crossings(number, text):
+    assert panel._ratio_cell(number) == text
+
+
 @pytest.fixture
 def screen(monkeypatch):
     try:
@@ -85,6 +91,59 @@ def test_member_filter_is_specific_to_assessment(screen):
     screen.table.set("Member assessment")
     screen._reset()
     assert len(screen.rows)==2 and screen.member.get()=="All"
+
+
+def test_building_review_project_and_reference_counts(screen, monkeypatch):
+    saved = {"Layout": "M1", "Interval": "Kobe YX 2", "Bars": "latest", "Design": "Open",
+             "Project D/C": .771003212345678, "Net RC D/C": 1.000001, "FVD force D/C": None,
+             "Whole wall D/C": .93826, "Tension path D/C": 1.03, "Section review": "Matched",
+             "Evidence": "Short interval · transfer and native strains"}
+    quick = {**saved, "Layout": "M2", "Net RC D/C": None, "Evidence": "Quick summary only"}
+    pending = {**quick, "Layout": "M4", "Whole wall D/C": None, "Tension path D/C": None,
+               "Section review": "Pending", "Project D/C": 1.000002}
+    screen.tables["Building review"] = [saved, quick, pending]
+    screen.table.set("Building review")
+    screen._filter()
+    tree = screen.tree
+    assert tree.set("0", "Project D/C") == "0.77100"
+    assert tree.set("0", "Project check") == "Within limit"
+    assert tree.set("0", "Net RC D/C") == "1.000001"
+    assert tree.set("0", "Refs > 1") == "2" and "over" in tree.item("0", "tags")
+    assert tree.set("0", "FVD force D/C") == "Absent"
+    assert tree.set("1", "FVD force D/C") == "Pending"
+    assert tree.set("1", "Refs > 1") == "1 (partial)"
+    assert tree.set("2", "Refs > 1") == "Pending"
+    assert tree.set("2", "Project check") == "Above limit"
+    assert "1 above project limit" in screen.note.get() and "3 reference flags" in screen.note.get()
+    assert "2 partial or pending" in screen.note.get()
+    assert str(saved["Project D/C"]) in screen.detail.get("1.0", "end")
+    copied = []
+    monkeypatch.setattr(screen.box, "clipboard_clear", lambda: None)
+    monkeypatch.setattr(screen.box, "clipboard_append", copied.append)
+    screen._copy()
+    assert str(saved["Project D/C"]) in copied[0]
+    assert "Refs > 1" not in saved and saved["FVD force D/C"] is None
+    screen.layout.set("M2")
+    screen._filter()
+    assert "1 reference flag" in screen.note.get() and "0 above project limit" in screen.note.get()
+    assert len(screen.rows) == 1
+
+
+def test_transfer_by_schedule_limits_filters_to_layout(screen):
+    rows = [{"Layout": "M1", "Schedule": "earlier", "Project D/C": .8, "Transfer D/C": .9},
+            {"Layout": "M0", "Schedule": "latest", "Project D/C": .85, "Transfer D/C": 1.000001}]
+    screen.tables["Transfer by schedule"] = rows
+    screen.layout.set("M1")
+    screen.interval.set("Kobe YX 2")
+    screen.bars.set("latest")
+    screen.table.set("Transfer by schedule")
+    screen._filter()
+    assert screen.interval.instate(["disabled"]) and screen.bars.instate(["disabled"])
+    assert screen.layout.instate(["readonly"])
+    assert len(screen.rows) == 1 and screen.tree.set("0", "Transfer D/C") == "0.90000"
+    assert screen.tree.set("0", "Refs > 1") == "0"
+    screen._reset()
+    assert len(screen.rows) == 2 and screen.tree.set("1", "Refs > 1") == "1"
 
 
 def test_frame_paging_and_source_selection(screen):

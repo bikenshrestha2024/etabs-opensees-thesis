@@ -17,6 +17,17 @@ BOOK = "NBC_105_Calculations_M0-M6"
 STORE = ROOT / "docs/validation/20270102_NBC_BOOK"
 LAYOUTS = tuple(f"M{i}" for i in range(7))
 SCHEDULES = {"original": "Original · four legs", "earlier": "Earlier · six legs", "latest": "Latest · line bars"}
+SECTIONS = {
+    "wall_section": ("Whole wall N–M", "Plate N–M–V", "Plate N-M-V", "Compression", "Plate strain", "plate_strain"),
+    "coupling_signed": ("Signed diagonals", "Both signs of N", "Coupling transfer", "Tension", "Hinge rotation", "coupling_turn"),
+}
+SECTION_BASIS = {
+    "wall_section": "Whole pier N–M includes confined ends, plain web and cover, bars and the 345 MPa J2 plate. "
+                    "The corrected section check uses E = 200,000 MPa. Shear is omitted. Check web shear, plate "
+                    "N–M–V, restraint and anchorage independently.",
+    "coupling_signed": "Only axial tension adds to the diagonal demand. Verify the compression load path, "
+                       "anchorage and cyclic deterioration even when rotation stays inside its limit.",
+}
 TITLE = "47  NBC 105 Calculation Book"
 NOTICE = "Short ULS windows only  ·  Design acceptance open  ·  Full records and independent checks required"
 DECISIONS = {
@@ -100,7 +111,7 @@ def _recorders(data):
 
 def evidence(data):
     """Join matching motions and signed intervals. [REF docs/source/components/ui/nbc_book.py.md]"""
-    from components.ui import run_checks
+    from components.ui import run_checks, section58, wall58
     pages = {}
     refs = run_checks._references(data, sizes.FOLDER.parent / "Runs", matched_pages=pages)
     records, piers, beams = _recorders(data)
@@ -118,7 +129,52 @@ def evidence(data):
         pages.setdefault(row["run"], {})["axial_use"] = {
             "demand": row["sample_force_kN"], "limit": row["sample_cap_kN"], "unit": "kN",
             "member": row["sample_column"], "storey": row["sample_storey"]}
-    return index, pages, refs, piers, beams, records
+    return index, pages, refs, piers, beams, records, section58.verified(data), wall58.envelopes(data)
+
+
+def _section_rows(response, meta, pair, transfers, decisions, wall=None):
+    """Keep the sample, earlier envelope and independent transfer clock separate."""
+    if set(pair) != set(SECTIONS) or any(
+            r["check"] != code or any(r[k] != response[k] for k in ("run", "layout", "event", "direction", "part"))
+            for code, r in pair.items()):
+        pair = {}
+    verified = meta["Bars"] in SCHEDULES
+    for code, (action, earlier, transfer, sign, decision, project_key) in SECTIONS.items():
+        sample = pair.get(code, {})
+        beside = sample.get("beside")
+        status = "Pending pair" if not pair else "Matched" if verified else "Pending schedule"
+        if code == "wall_section" and pair:
+            model = wall or {}
+            if model.get("Model Fy D/C") is None:
+                status = "Pending wall envelope" if verified else status
+            sample = {"use": model.get("Model Fy D/C"), "place": model.get("Model pier"),
+                      "storey": model.get("Model storey"), "time_s": model.get("Model time (s)"),
+                      "N_kN": model.get("Model N (kN)"), "V_kN": model.get("Model V (kN)"),
+                      "M_kNm": model.get("Model M (kNm)")}
+        independent = transfers.get(transfer, {}) if verified else {}
+        yield {**meta, "Action": action, "Evidence": status, "Reference ratio": sample.get("use"),
+               "Location": sample.get("place"), "Storey": sample.get("storey"), "Local time (s)": sample.get("time_s"),
+               "N (kN)": sample.get("N_kN"), "N positive": sign, "V (kN)": sample.get("V_kN"),
+               "M (kN·m)": sample.get("M_kNm"), "Earlier check": earlier, "Earlier peak": beside,
+               "Transfer source": "All wall cuts" if code == "wall_section" else "Saved beam samples",
+               "Transfer peak": independent.get("Reference ratio"), "Transfer time (s)": independent.get("Local time (s)"),
+               "Transfer location": independent.get("Object"), "Project check": decision,
+               "Project D/C": decisions.get(project_key), "Basis": SECTION_BASIS[code], "Run": response["run"]}
+
+
+def _wall_row(meta, source, wall, sample):
+    """Compare independent sampled envelopes without assigning a legacy clock to a corrected maximum."""
+    return {**meta, "Evidence": source["Evidence"], "Model Fy D/C": source["Reference ratio"],
+            "Expected D/C": wall.get("Expected D/C"), "Reduced Fy D/C": wall.get("Reduced Fy D/C"),
+            "Legacy D/C": wall.get("Original D/C"), "Samples": wall.get("Samples"), "Pier cuts": wall.get("Pier cuts"),
+            **{f"{basis} {field}": wall.get(f"{basis} {field}") for basis in ("Model", "Expected", "Reduced")
+               for field in ("pier", "time (s)", "N (kN)", "V (kN)", "M (kNm)", "cuts over")},
+            "Published N–M": sample.get("use"), "Published pier": sample.get("place"),
+            "Published time (s)": sample.get("time_s"),
+            "Basis": "N–M only. E = 200,000 MPa. Plate yield in MPa is 345 in J2, 379.5 expected and 310.5 reduced. "
+                     "Legacy used 200,000,000 kN/m² as MPa. Use corrected peaks for review. "
+                     "Each peak has its own forces, pier and clock. Compression is positive. V is shown for context only.",
+            "Run": source["Run"]}
 
 
 def nonlinear(layout, data=None, joined=None):
@@ -126,10 +182,10 @@ def nonlinear(layout, data=None, joined=None):
     if layout not in LAYOUTS:
         raise ValueError("Unknown layout")
     data = sizes.read(sizes.FOLDER) if data is None else data
-    index, pages, refs, piers, beams, records = evidence(data) if joined is None else joined
+    index, pages, refs, piers, beams, records, pairs, walls = evidence(data) if joined is None else joined
     results = {r["run"]: r for r in sizes.by_run(data)}
     intervals, checks, families, travel, drifts, design = [], [], [], [], [], []
-    identities, strains = {}, []
+    identities, strains, actions = {}, [], {}
     selected = [r for r in data["Response"] if r["layout"] == layout]
     for r in selected:
         key = r["run"]
@@ -154,6 +210,7 @@ def nonlinear(layout, data=None, joined=None):
                           "Independent review": notice or "No flags in matched data",
                           "Acceptance": "Open", "Storey": row["storey"],
                           "Schedule": SCHEDULES.get(bars, "Pending independent review"),
+                          "Section pair": "Matched" if key in pairs else "Pending",
                           "Published bars": row["bars"], "Tables SHA256": native["table"] if native else None,
                           "Run": key})
         for axis in "XY":
@@ -181,6 +238,7 @@ def nonlinear(layout, data=None, joined=None):
                 native = {}
             demand, limit = _optional(native.get("demand")), _optional(native.get("limit"))
             use = _optional(r["use"])
+            actions.setdefault(r["run"], {})[r["check"]] = use
             calc = demand / limit if demand is not None and limit and limit > 0 else None
             quality = "Summary only" if calc is None else "Matches" if use is not None and math.isclose(calc, use, abs_tol=5.01e-6) else "Inspect"
             checks.append({**identities[r["run"]], "Member": sizes.RECORDED.get(r["member"], r["member"]),
@@ -206,19 +264,32 @@ def nonlinear(layout, data=None, joined=None):
                      "Follow-up": r.get("Finding"), "Demand": _optional(r.get("demand")),
                      "Limit": _optional(r.get("limit")), "Unit": r.get("unit"), "Key": r["key"]}
                     for r in refs if r["run"] in identities]
-    transfer = []
-    for key, meta in identities.items():
+    transfer, sections, envelopes = [], [], []
+    for response in selected:
+        key = response["run"]
+        meta, peaks, levels = identities[key], {}, {}
         for label, source, value, obj, clock in (
                 ("Net RC", piers, "rc_ratio", "pier", "rc_time_s"),
                 ("Plate N-M-V", piers, "plate_ratio", "pier", "plate_time_s"),
                 ("Coupling transfer", beams, "ratio", "beam", "time_s")):
             cases = [r for r in source if r["run"] == key]
+            if label == "Net RC":
+                levels = {r["pier"]:int(r["storey"]) for r in cases}
             high = max(cases, key=lambda r: float(r[value]), default=None)
             transfer.append({**meta, "Comparison": label, "Reference ratio": float(high[value]) if high else None,
                              "Object": high[obj] if high else None, "Storey": high["storey"] if high else None,
                              "Local time (s)": float(high[clock]) if high else None,
                              "Over 1": sum(float(r[value]) > 1 for r in cases) if cases else None,
                              "Locations": len(cases), "Evidence": "Separate diagnostic" if high else "No matched set"})
+            peaks[label] = transfer[-1]
+        pair = pairs.get(key, {})
+        wall = walls.get(key, {}) if pair else {}
+        if wall and wall.get("Model pier"):
+            wall = {**wall, "Model storey": levels.get(wall["Model pier"].split("@")[0])}
+        comparisons = list(_section_rows(response, meta, pair, peaks, actions.get(key, {}), wall))
+        sections.extend(comparisons)
+        primary, = (r for r in comparisons if r["Action"] == SECTIONS["wall_section"][0])
+        envelopes.append(_wall_row(meta, primary, wall, pair.get("wall_section", {})))
     coverage = []
     for bars, event in sorted({(identities[r["run"]]["Bars"], r["event"]) for r in selected
                                if identities[r["run"]]["Bars"] in SCHEDULES}):
@@ -233,6 +304,7 @@ def nonlinear(layout, data=None, joined=None):
                          "Orientation coverage": "Missing " + ", ".join(missing) if missing else "Both in short windows",
                          "Suite evaluation": "Open. Full histories required for this schedule."})
     return {"Member limits": families, "NLTHA windows": intervals, "Motion coverage": coverage, "Drift and shear": drifts,
+            "Section comparisons": sections, "Wall envelopes": envelopes,
             "Transfer review": transfer, "Native strains": strains,
             "NLTHA checks": checks, "References": supplemental, "FVD demand": travel, "Linear checks": design}
 
@@ -300,6 +372,17 @@ def tables(layout, data=None, joined=None):
     """Supply the viewer and exports with identical rows. [REF docs/source/components/ui/nbc_book.py.md]"""
     frozen = linear(layout)
     return {**nonlinear(layout, data, joined), **_reconcile(frozen), **frozen}
+
+
+def section_summary(tables):
+    """Summarize verified action references separately. [REF docs/source/components/ui/nbc_book.py.md]"""
+    parts = []
+    for (action, *_), name in zip(SECTIONS.values(), ("Wall N–M at 345 MPa", "Signed diagonals"), strict=True):
+        vals = [r["Reference ratio"] for r in tables["Section comparisons"]
+                if r["Action"] == action and r["Evidence"] == "Matched"]
+        parts.append(f"{name} {max(vals):.5f} peak, {sum(v > 1 for v in vals)}/{len(vals)} above 1"
+                     if vals else f"{name} pending")
+    return "  ·  ".join(parts)
 
 
 def policy():

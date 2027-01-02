@@ -2,6 +2,26 @@
 
 [Monitor guide](../../programs/MAIN_NLTHA_RUN.md) · [Excel and Word](../../../REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/NLTHA_ACCEPTANCE) · [Detailed pages](../20261231_FINAL_RUNS/README.md) · [Current bars](../20261231_BEAM_BARS/Tables) · [Member drawings](../20261231_MEMBER_DETAILS/README.md)
 
+## Board 58 · 49 saved intervals
+
+**Design remains open.** The fixed Office edition uses `69f6031f3` with 42 queue intervals and seven original intervals. Of 1,186 project comparisons within their own limits, Form 47 reproduces 908 from available operands. Another 278 are summary values only. Form 46 holds 41 detailed member assessments and eight follow-up summaries. These are different sets from Form 47's 41 published pages. Neither the count of windows nor a project pass establishes final acceptance.
+
+[Building review](../../../components/ui/review55.py) adds four verified intervals to Board 56. Blanks in future rows mean pending, absent or unavailable. Filters, copy and selection maintain the run identity. The M4 Hector Mine YX part 2 row now has project 0.53933, net RC 0.71119, plate 0.40722, diagonal transfer 0.86220, beam cover 0.27960 and damper force 0.53933. The [increment](Update58.json.gz) also includes M5 and M6 YX part 2 and M0 XY part 1.
+
+| Independent comparison | Peak in 49 windows | Windows over 1 | Peak in 12 latest-bar damped windows |
+| --- | ---: | ---: | ---: |
+| Net RC shear | 1.70484 | 44 | 1.60559 |
+| Isolated plate N–M–V | 1.21644 | 15 | 1.13868 |
+| Whole wall N–M at model Fy | 1.05748 | 5 | 1.01233 |
+| Absolute axial coupling transfer | 1.31178 | 42 | 1.24520 |
+| Tension-only axial contribution | 1.16780 | 42 | 1.14030 |
+
+**Correction to Board 57.** The plate modulus in the whole-wall postprocessor was still in kN/m² in an MPa calculation. [Section calculation](../../source/components/ui/section58.py.md) uses 200,000 MPa. The physical model remains unchanged. The [replay](wall_replay58.py) retains simultaneous signed N, M and V at the critical sample for each strength in [Wall58](Wall58.json.gz). The 5,455,875 samples comprise 375 cut histories per run. These differ from the 225 pier summaries per run in Net RC shear. The historical expected comparison of 0.98088 becomes 0.98215 at 379.5 MPa. At the model's 345 MPa, M1, M3, M5 and M6 Northridge XY and M5 Northridge YX exceed one. No shear, redistribution or connector capacity is credited in that N–M check.
+
+**Coupling transfer.** The signed comparison from Board 57 is reproduced from rounded forces and the installed geometry. It peaks at beam 722, storey 1, M5 Northridge YX at 4.74 s, 6,055.37 kN versus 5,185.27 kN. Verify the diagonal compression and development requirements where [NBC 105:2025 Annex A §5.5](https://giwmscdnone.gov.np/media/files/NBC_105_2025_Seismic%20Design%20of%20Buildings%20in%20Nepal_lqqvx6a.pdf#page=102) applies. The hinge rotation ratio of 0.40648 does not resolve load transfer.
+
+**Limits of this release.** Three M1 cover crossings and 58 bar fit flags remain. Maintain separate core and cover limits. Full records, cyclic stability, compatibility of composite forces, interface and end restraint, brace fracture and connections, damper qualification and as-detailed bar support still require evidence. Member dimensions, reinforcement, running jobs and control files are unchanged. The reports link to existing Studio and Revit IFC files. No live BIM document was edited.
+
 ## Board 56 · 45 saved intervals
 
 **Design open.** The publication at `b9c5acc50` adds M3 Hector Mine YX part 2. All 1,088 project ratios lie within their own limits. The [NBC book](../20270102_NBC_BOOK/README.md) reproduces 845 from separate operands and tracks 243 without both operands. Detailed Decision and Member assessment sheets retain their original 41-window scope. The four Later screens groups are distinct. Building review joins all 45 by run, including the four with verified native and transfer results but no complete member assessment. Transfer by schedule separates 7 original, 12 earlier and 26 latest intervals.

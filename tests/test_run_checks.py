@@ -450,7 +450,7 @@ def test_a_marked_plate_or_coupling_comparison_shows_the_value_of_the_whole_sect
     try:
         tab = run_checks.RunChecks(book, tmp_path, "Published references")
         tab.open()
-        for key, words in (("plate_use", "Whole wall section"), ("coupling_shear", "Compression does not load the diagonals")):
+        for key, words in (("plate_use", "Whole wall section"), ("coupling_shear", "only tensile N")):
             at = next(i for i, r in enumerate(tab.drawn) if r["key"] == key)
             tab.grid.selection_set(str(at))
             tab.describe()

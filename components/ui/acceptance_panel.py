@@ -30,12 +30,57 @@ def _read(out):
         out.put(({}, f"Evidence unavailable. {exc}"))
 
 
-def _cell(value):
+def _cell(value, *, exact=False):
     if value is None or value == "":
         return "—"
     if isinstance(value, float):
-        return f"{value:.10g}" if math.isfinite(value) else "Unavailable"
+        if not math.isfinite(value):
+            return "Unavailable"
+        return str(value) if exact else f"{value:.10g}"
     return str(value)
+
+
+def _review_row(source, fields):
+    # Treat the published project screen and the independent comparisons separately.
+    row = {k: source.get(k) for k in fields}
+    row["Project check"] = "Pending"
+    flags = known = 0
+    partial = (row.get("Evidence") == "Quick summary only" or
+               str(row.get("Section review", "")).lower().startswith("pending"))
+    for key in fields:
+        if key.endswith("D/C"):
+            try:
+                ratio = float(row.get(key))
+            except (ValueError, TypeError):
+                ratio = math.nan
+            if not math.isfinite(ratio):
+                if key == "FVD force D/C" and row.get("Layout") in ("M0", "M1", "M3", "M5"):
+                    row[key] = "Absent"
+                else:
+                    row[key] = "Pending"
+                    if key != "Project D/C":
+                        partial = True
+            elif key == "Project D/C":
+                row["Project check"] = "Above limit" if ratio > 1 else "Within limit"
+            else:
+                known += 1
+                flags += ratio > 1
+        elif key in ("RC pier", "Plate pier", "Opening", "Section review") and not row.get(key):
+            row[key] = "Pending"
+    row["Refs > 1"] = "Pending" if not known else f"{flags} (partial)" if partial else str(flags)
+    return row, flags, partial or not known or row["Project check"] == "Pending"
+
+
+def _ratio_cell(value):
+    try:
+        number = float(value)
+    except (ValueError, TypeError):
+        return _cell(value)
+    rounded = f"{number:.5f}"
+    # A rounded 1.00000 must never hide which side of the limit was reached.
+    if (rounded == "1.00000" and number != 1) or (rounded == "0.00000" and number != 0):
+        return _cell(value, exact=True)
+    return rounded
 
 
 def _over(row):
@@ -188,9 +233,11 @@ class AcceptancePanel:
             self.page = 0
         data = self.tables.get(self.table.get(), [])
         options = {k: w.get() for k, w in self.filters.items() if k != "Table" and w.get() != "All"}
+        schedule = self.table.get() == "Transfer by schedule"
+        summary = self.table.get() == "Building review" or schedule
         envelope = self.table.get() in ("Opening review", "Assessment overview", "Boundary ties",
                                         "Joint layer fit", "Connection studies", "Beam routing", "Routing strength",
-                                        "Cage fit", "Plate restraint", "Transfer by schedule")
+                                        "Cage fit", "Plate restraint")
         assessment = self.table.get() in ("Member assessment", "Later screens")
         fibres = self.table.get() == "Frame fibres"
         field = {"Frame fibres":"ID", "Net RC shear":"Pier", "Diagonal equilibrium":"Beam",
@@ -215,7 +262,9 @@ class AcceptancePanel:
         detailing = bool(data and "Layouts" in data[0])
         self.layout.configure(state="disabled" if envelope else "readonly")
         for combo in (self.interval, self.bars):
-            combo.configure(state="disabled" if envelope or detailing else "readonly")
+            combo.configure(state="disabled" if envelope or detailing or schedule else "readonly")
+        if schedule:
+            options = {k: v for k, v in options.items() if k == "Layout"}
         if detailing:
             self.rows = [r for r in data if "Layout" not in options or options["Layout"] in r["Layouts"].split()]
         else:
@@ -223,11 +272,30 @@ class AcceptancePanel:
         tree = self.tree
         tree.delete(*tree.get_children())
         fields = list(dict.fromkeys(k for r in data for k in r))
+        if summary:
+            from tkinter import font
+            heading = font.nametofont("TkHeadingFont", root=tree)
+            body = font.nametofont("TkDefaultFont", root=tree)
+            front = ("Layout", "Interval", "Bars", "Schedule", "Windows", "Design", "Project D/C",
+                     "Project check", "Refs > 1")
+            fields = ([k for k in front if k in fields or k in ("Project check", "Refs > 1")] +
+                      [k for k in fields if k not in front])
+            reviews = [_review_row(r, fields) for r in self.rows]
+            self.rows = [row for row, _, _ in reviews]
         tree.configure(columns=fields)
+
+        def cell(row, key):
+            return _ratio_cell(row.get(key)) if summary and key.endswith("D/C") else _cell(row.get(key))
+
         for k in fields:
-            width = max([len(k), *(len(_cell(r.get(k))) for r in self.rows[:60])])
             tree.heading(k, text=k)
-            tree.column(k, width=min(335, max(84, 8*width+22)), stretch=False)
+            if summary:
+                width = max([heading.measure(k), *(body.measure(v) for v in {cell(r, k) for r in self.rows})])
+                tree.column(k, width=max(64, min(440, width + 24)), stretch=False,
+                            anchor="e" if k.endswith("D/C") else "w")
+            else:
+                width = max([len(k), *(len(_cell(r.get(k))) for r in self.rows[:60])])
+                tree.column(k, width=min(335, max(84, 8*width+22)), stretch=False)
         count = 0
         start = self.page*600 if paged else 0
         visible = self.rows[start:start+600] if paged else self.rows
@@ -236,7 +304,9 @@ class AcceptancePanel:
             above = _over(row)
             count += above
             review = assessment and row["Status"] not in ("Within screen", "Inside reference", "Absent", "Mapped")
-            tree.insert("", "end", iid=str(i), values=[_cell(row.get(k)) for k in fields],
+            if summary:
+                review = reviews[i][2]
+            tree.insert("", "end", iid=str(i), values=[cell(row, k) for k in fields],
                         tags=("over" if above else "review" if review else "alt" if i%2 else "plain",))
         if self.rows:
             tree.selection_set("0")
@@ -263,7 +333,17 @@ class AcceptancePanel:
                 scope = "Current page · Beam rotation about local y. Column bounds use axis envelopes at each end."
             from components.ui.review55 import NOTES
             scope = NOTES.get(self.table.get(), scope)
-            self.note.set(f"{len(visible)} shown   ·   {count} above reference on screen   ·   {scope}")
+            if summary:
+                project = sum(r["Project check"] == "Above limit" for r in visible)
+                flagged = sum(n for _, n, _ in reviews)
+                pending = sum(incomplete for _, _, incomplete in reviews)
+                scope = ("Only layout applies. Peaks can come from different motions." if schedule else
+                         "Short intervals only. Partial counts cover available references.")
+                self.note.set(f"{len(visible)} shown   ·   {project} above project limit   ·   "
+                              f"{flagged} reference flag{'s' if flagged != 1 else ''}   ·   "
+                              f"{pending} partial or pending   ·   {scope}")
+            else:
+                self.note.set(f"{len(visible)} shown   ·   {count} above reference on screen   ·   {scope}")
         elif self.tables:
             self.note.set("No matching evidence for this selection. Use Show all or select another table.")
         self._detail()
@@ -277,7 +357,7 @@ class AcceptancePanel:
         self.detail.delete("1.0", "end")
         for key, value in self._row().items():
             self.detail.insert("end", key + "    ", "label")
-            self.detail.insert("end", _cell(value) + "\n")
+            self.detail.insert("end", _cell(value, exact=True) + "\n")
         self.detail.yview_moveto(0)
         self.detail.configure(state="disabled")
 
@@ -285,7 +365,7 @@ class AcceptancePanel:
         row = self._row()
         if row:
             self.box.clipboard_clear()
-            self.box.clipboard_append("\t".join(row) + "\n" + "\t".join(_cell(v) for v in row.values()))
+            self.box.clipboard_append("\t".join(row) + "\n" + "\t".join(_cell(v, exact=True) for v in row.values()))
         return "break"
 
     def _open(self, ext):

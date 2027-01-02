@@ -14,13 +14,16 @@ TEAL, BLUE, GOLD = "#07566b", "#2875a7", "#ac5018"
 DEFAULTS = {"Member limits": "D/C", "NLTHA checks": "D/C", "NLTHA windows": "D/C", "References": "Reference ratio",
             "Native strains": "Reference ratio", "Calculation audit": "Force factor", "System benchmark": "Dual V (kN)",
             "Drift and shear": "Peak (%)", "Linear checks": "D/C", "FVD demand": "Force D/C",
+            "Section comparisons": "Reference ratio", "Wall envelopes": "Model Fy D/C",
             "Transfer review": "Reference ratio", "Motion coverage": "Windows",
             "Seismic weights": "W (kN)", "Periods": "Adopted (s)", "Rayleigh steps": "d (mm)",
             "ESM storeys": "Shear (kN)", "MRSM storeys": "Shear (kN)",
             "MRSM modes": "Cumulative (%)", "ESM factors": "Base shear (kN)", "Gravity": "Applied (kN)"}
-FILTERS = ("Bars", "State", "Axis", "Eccentricity", "Method", "Interval", "Region")
+FILTERS = ("Bars", "State", "Axis", "Eccentricity", "Method", "Interval", "Region", "Action")
 HINTS = {"Member limits": "Peak by installed bar schedule. Select a row to read the design checks still needed.",
          "Native strains": "Direct material peaks can occur at different times and locations. Use cover or web limits outside confinement.",
+         "Section comparisons": "Forces and time belong to the new peak only. The earlier and transfer peaks can occur elsewhere. Select a row for strength and sign conventions.",
+         "Wall envelopes": "Whole pier N–M only. Corrected E = 200,000 MPa. Model J2 uses 345 MPa. Legacy uses the wrong modulus. See Transfer review for shear.",
          "Calculation audit": "Arithmetic only. Inspect differences beyond 0.001 kN or 0.000001 for time in seconds and factors.",
          "System benchmark": "NBC Table 5-2 rows 20 and 10 at fixed weight, spectrum and period. Confirm system eligibility separately.",
          "NLTHA windows": "One paired ULS interval per row. Parts and swaps are not independent earthquakes.",
@@ -82,7 +85,8 @@ class Viewer:
         ttk.Label(bar, text=book.TITLE, foreground=TEAL, font=("Segoe UI", 15, "bold")).pack(side="left")
         for key in ("Revit IFC", "Studio Tcl", "Studio Py", "Word", "Excel"):
             ttk.Button(bar, text=key, width=10, command=lambda k=key: self.open(k)).pack(side="right", padx=2)
-        ttk.Label(frame, text=book.NOTICE, foreground=GOLD, wraplength=960).pack(anchor="w", pady=(4, 9))
+        self.scope = ttk.Label(frame, text=book.NOTICE, foreground=GOLD, wraplength=1110)
+        self.scope.pack(anchor="w", pady=(4, 9))
         selector = ttk.Frame(frame)
         selector.pack(fill="x")
         self.layout = self.combo(selector, "Layout", 6, self.load, book.LAYOUTS)
@@ -153,8 +157,10 @@ class Viewer:
         prev = self.section.get()
         try:
             self.tables = book.tables(self.layout.get())
+            self.scope.configure(text=book.NOTICE + "\n" + book.section_summary(self.tables))
             self.tables["Acceptance guide"] = book.policy()
         except (OSError, ValueError, KeyError, IndexError) as exc:
+            self.scope.configure(text=book.NOTICE)
             self.tables = {"Unavailable": [{"Problem": str(exc)}]}
         self.section.configure(values=tuple(self.tables))
         self.section.set(prev if prev in self.tables else next(iter(self.tables)))
@@ -168,15 +174,18 @@ class Viewer:
         for key in FILTERS:
             options = list(dict.fromkeys(str(r[key]) for r in self.source if key in r and r[key]))
             if len(options) > 1:
-                box = self.combo(self.filters, key, {"Interval": 24, "Region": 14, "Bars": 11}.get(key, 9), self.fill, ["All", *options])
+                box = self.combo(self.filters, key, {"Interval": 24, "Region": 14, "Bars": 11, "Action": 17}.get(key, 9), self.fill, ["All", *options])
                 self.filter_boxes[key] = box
+                if key == "Action" and self.section.get() == "Section comparisons":
+                    box.set(options[0])
                 if key in ("State", "Axis", "Eccentricity") and self.section.get() not in ("Calculation audit", "System benchmark"):
                     box.set(next((x for x in ("ULS", "X", "E0") if x in options), options[0]))
         columns = list(self.source[0]) if self.source else []
         numeric = [k for k in columns if any(isinstance(r.get(k), (int, float)) for r in self.source)]
         self.metric.configure(values=numeric)
         pref = DEFAULTS.get(self.section.get())
-        self.metric.set(pref if pref in numeric else next(iter(numeric), ""))
+        fallback = "" if self.section.get() in ("Section comparisons", "Wall envelopes") else next(iter(numeric), "")
+        self.metric.set(pref if pref in numeric else fallback)
         self.grid.delete(*self.grid.get_children())
         self.grid.configure(columns=columns)
         for k in columns:
@@ -191,7 +200,8 @@ class Viewer:
         self.rows = [r for r in self.source if all(box.get() in ("All", str(r.get(k))) for k, box in self.filter_boxes.items())]
         for i, r in enumerate(self.rows):
             over = r.get("Arithmetic") == "Inspect" or any(
-                (k.endswith("D/C") or k == "Reference ratio") and isinstance(v, (int, float)) and v > 1 for k, v in r.items())
+                (k.endswith("D/C") or k in ("Reference ratio", "Earlier peak", "Transfer peak"))
+                and isinstance(v, (int, float)) and v > 1 for k, v in r.items())
             self.grid.insert("", "end", iid=str(i), values=[formatted(v) for v in r.values()],
                              tags=("over" if over else "odd" if i % 2 else "even",))
         hint = HINTS.get(self.section.get(), "Scroll across for all columns. Select a row for its values and calculation basis.")
@@ -220,12 +230,30 @@ class Viewer:
         rows = [r for r in self.rows if isinstance(r.get(field), (float, int)) and math.isfinite(r[field])]
         if not rows:
             ax.set_axis_off()
-            ax.text(.04, .82, "Read the selected row for details." if self.rows else self.note.cget("text"),
+            note = "Read the selected row for details." if self.rows else self.note.cget("text")
+            if self.rows and self.section.get() in ("Section comparisons", "Wall envelopes"):
+                note = "The selected comparison is pending. See Evidence for coverage."
+            ax.text(.04, .82, note,
                     transform=ax.transAxes, color=TEAL)
         else:
             horizontal = self.section.get() in ("Seismic weights", "ESM storeys", "MRSM storeys", "Rayleigh steps")
             mode = self.section.get() == "MRSM modes"
-            if self.section.get() == "System benchmark" and field in ("Dual V (kN)", "Wall V (kN)"):
+            section = self.section.get()
+            series = {"Section comparisons": (("Reference ratio", "Reference ratio"), ("Earlier peak", "Earlier peak"),
+                                               ("Transfer peak", "Transfer peak")),
+                      "Wall envelopes": (("Expected D/C", "379.5 MPa"), ("Model Fy D/C", "345 MPa"),
+                                         ("Reduced Fy D/C", "310.5 MPa"))}.get(section, ())
+            if field in dict(series):
+                for (column, label), offset, color in zip(series, (-.25, 0, .25), (TEAL, BLUE, GOLD)):
+                    values = [(i, r[column]) for i, r in enumerate(rows) if r[column] is not None]
+                    ax.bar([i + offset for i, _ in values], [v for _, v in values], .24, color=color, label=label)
+                labels = [f"{r['Interval']} · {r['Action']}" if self.filter_boxes.get("Action") and self.filter_boxes["Action"].get() == "All"
+                          else r["Interval"] for r in rows]
+                ax.set_xticks(range(len(rows)), labels, rotation=25, ha="right", fontsize=7)
+                ax.axhline(1, color=GOLD, linestyle="--")
+                ax.set_ylabel("Reference ratio")
+                ax.legend(fontsize=8, ncol=3)
+            elif self.section.get() == "System benchmark" and field in ("Dual V (kN)", "Wall V (kN)"):
                 for offset, column, color, label in ((-.18, "Dual V (kN)", TEAL, "Dual · row 20"),
                                                        (.18, "Wall V (kN)", BLUE, "Wall · row 10")):
                     ax.bar([i + offset for i in range(len(rows))], [r[column] for r in rows], .35, color=color, label=label)

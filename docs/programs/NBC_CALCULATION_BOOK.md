@@ -12,6 +12,12 @@ D/C answers one question for one action, one definition of demand and one capaci
 4. Review **Motion coverage**, **Drift and shear**, **FVD demand** and **Acceptance guide**. Use Form 46 for the underlying time histories. Distinguish peak interval drift from settled residual drift. Confirm full-duration, appropriately selected and scaled pairs, both axis assignments, the time step and record-set statistic. Retain the NBC minimum forces for controlled buildings.
 5. For a damper, check the element force and the spring and dashpot in series. Speed of the assembly differs from dashpot speed. Confirm device qualification, temperature, cumulative energy, stroke and support capacity using the supplier's tested envelope.
 
+### Read the section checks
+
+In **Section comparisons**, choose one action. The wall force sign is positive in compression. The coupling beam sign is positive in tension. Each peak has its own forces, member and clock. The earlier reference and independent transfer peak can come from different samples. The wall transfer review uses all saved cuts. For the beam, the signed calculation adds only the tensile axial component. Check the compression path and anchorage even with low hinge rotation.
+
+In **Wall envelopes**, compare the three whole-pier N–M peaks at corrected E = 200,000 MPa. The model plate yields at 345 MPa. The 379.5 and 310.5 MPa inputs are sensitivity cases. The legacy value used the wrong modulus units. V is displayed for context. Check shear, plate interaction and interface transfer separately. A pending section or schedule stays outside the corresponding comparison groups.
+
 ## Trace the linear calculations
 
 Select the table, axis, state and eccentricity where available. Click a row for full text and select a numeric field to redraw the chart. Scroll horizontally for additional columns.

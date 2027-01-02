@@ -286,8 +286,8 @@ def section_text(rows, row):
         return ""
     value = f"{float(found['use']):.2f} at storey {found['storey']}, {found['place'].split('@')[0]}"
     if row["key"] == "plate_use":
-        return f"\nWhole wall section with concrete and bars at its real strength: highest {value}. The plate alone carries only its own part of the forces."
-    return f"\nCompression does not load the diagonals. With tension alone the highest value is {value}. At 1 the beam yields as planned, and its rotation decides."
+        return f"\nWhole wall section, published N–M reference {value}. Use NLTHA acceptance → Wall envelopes for corrected plate stiffness and yield cases."
+    return f"\nWith only tensile N added to shear and bending, the peak is {value}. Confirm the compression path, diagonal anchorage and rotation separately."
 
 
 def explain(name, found):

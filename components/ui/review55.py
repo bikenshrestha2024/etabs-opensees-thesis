@@ -34,7 +34,9 @@ NOTES = {
 
 
 STUDY_NOTES = dict(NOTES)
-NOTES.update({"Building review":"Short intervals only. Separate peaks by action. Blank cells are absent or pending.",
+NOTES.update({"Building review":"Whole wall uses 345 MPa and N–M only. Transfer includes |N|. Tension path includes positive N only.",
+              "Wall envelopes":"N–M only at 375 sampled cuts per run. Model 345, expected 379.5, reduced 310.5 MPa. V shown separately.",
+              "Signed transfer":"Forces at the tension-path peak. Compression transfer and diagonal anchorage remain open.",
               "Transfer by schedule":"Separate schedules and layouts. Peaks may come from different motions."})
 
 
@@ -51,7 +53,7 @@ def _archive(path, digest):
 
 def _index(rows, windows):
     records = {x["run"]: x for x in rows}
-    _require(len(rows) == len(records) == len(windows) == 45 and set(records) == set(windows)
+    _require(len(rows) == len(records) == len(windows) == 49 and set(records) == set(windows)
              and all(x["identity"] == windows[k]["Identity SHA256"] for k,x in records.items()), "window identity")
     return records
 
@@ -214,11 +216,11 @@ def _members(data, windows, records, motion, out):
 def tables(folder, data):
     """Join immutable evidence by job and element. [REF docs/source/components/ui/review55.py.md]"""
     windows = {r["Run"]:r for r in data["Window verification"]}
-    from components.ui.strain46 import extension
-    more = extension(folder)
-    records = _index(_archive(folder/"Transfer55.json.gz",TRANSFER)+[more["record"]],windows)
+    from components.ui.strain46 import _increments
+    additions = _increments(folder)
+    records = _index(_archive(folder/"Transfer55.json.gz",TRANSFER)+[x["record"] for x in additions],windows)
     extra = _archive(folder/"Motion55.json.gz",MOTION)
-    motion = _index(extra["motion"]+[more["motion"]],windows)
+    motion = _index(extra["motion"]+[x["motion"] for x in additions],windows)
     out = {k:[] for k in STUDY_NOTES}
     out.update(extra["routes"])
     out["Cover response"] = _covers(folder,data["Frame fibres"],data["Native strains"])
@@ -238,11 +240,12 @@ def tables(folder, data):
             "Status":"Ideal strip shear only. Verify continuous supports, N–M–V, concrete damage and cyclic restraint."})
     _beams(data["Coupling actions"]+data["New coupling checks"],data["Opening review"],records,motion,out)
     _members(data,windows,records,motion,out)
-    _require([len(out[k]) for k in STUDY_NOTES]==[3,108,180,10125,1015,23,6,4500,100,1780,460,2250],"row totals")
+    _require([len(out[k]) for k in STUDY_NOTES]==[3,108,180,11025,sum(x["RC ratio"]>1 for x in out["Net RC shear"]),
+             sum(x["Plate ratio"]>1 for x in out["Net RC shear"]),6,4900,100,2000,520,2450],"row totals")
     return out
 
 
-def performance(data):
+def performance(data, source):
     """Join by run identity. [REF docs/source/components/ui/review55.py.md]"""
     from collections import defaultdict
     verified = {r["Run"]:r for r in data["Window verification"]}
@@ -257,7 +260,11 @@ def performance(data):
     walls = grouped("Net RC shear")
     hinges = grouped("Diagonal equilibrium")
     devices = grouped("Taylor 20870")
-    decisions = []
+    from components.ui import section58
+    pairs = section58.verified(source)
+    corrected = section58.envelopes(source)
+    diagonal = {(r["Run"],r["Beam"]):r for r in data["Diagonal equilibrium"]}
+    decisions, wall_results, transfer_results = [], [], []
     caps = {}
     for d in data["Decision"]:
         run = d["Run"]
@@ -265,12 +272,21 @@ def performance(data):
         _require(len(checks)==len({x["Key"] for x in checks}) and
                  max(x["D/C"] for x in checks)==d["Project D/C"], "project rows")
         key = {"Layout":d["Layout"],"Interval":d["Interval"],"Bars":d["Bars"]}
+        signed = pairs.get(run, {}).get("coupling_signed")
+        whole = corrected.get(run)
         result = {**key, "Design":"Open", "Project D/C":d["Project D/C"], "Net RC D/C":None,
-                  "Plate N–M–V D/C":None, "Transfer D/C":None, "Beam cover D/C":None,
+                  "Whole wall D/C":whole["Model Fy D/C"] if whole else None,
+                  "Plate N–M–V D/C":None, "Transfer D/C":None,
+                  "Tension path D/C":signed["use"] if signed else None, "Beam cover D/C":None,
                   "FVD force D/C":None, "Schedule":"Pending", "Checks":len(checks),
                   "RC pier":"", "Plate pier":"", "Opening":"", "Hinge D/C":None,
-                  "Evidence":"Quick summary only", "Full records":"Required", "Run":run}
+                  "Evidence":"Quick summary only", "Section review":"Matched" if whole else "Pending wall replay",
+                  "Full records":"Required", "Run":run}
         decisions.append(result)
+        if whole:
+            wall_results.append({**key, "Model Fy D/C":whole["Model Fy D/C"], "Expected D/C":whole["Expected D/C"],
+                                 "Reduced Fy D/C":whole["Reduced Fy D/C"], "Modulus MPa":200000, **whole,
+                                 "Scope":"Corrected plate stiffness. Original D/C retained for audit. Shear and anchors separate."})
         if run not in verified:
             continue
         w = verified[run]
@@ -279,6 +295,24 @@ def performance(data):
         peak = max(walls[run],key=lambda x:x["RC ratio"])
         plate = max(walls[run],key=lambda x:x["Plate ratio"])
         beam = max(hinges[run],key=lambda x:x["With M D/C"])
+        if signed:
+            origin = diagonal[run,signed["place"]]
+            a = math.radians(origin["Angle (°)"])
+            vn = 2*origin["Each FyA (kN)"]*math.sin(a)
+            n,v,m = (signed[k] for k in ("N_kN","V_kN","M_kNm"))
+            span = 2.
+            combined = abs(v)+2*abs(m)/span+max(n,0)*math.tan(a)
+            # Each published force is rounded to 0.1. Allow half one last digit in the ratio.
+            error = .05*(1+2/span+math.tan(a))/vn + .0000051
+            _require(abs(combined/vn-signed["use"])<=error and origin["Storey"]==signed["storey"]
+                     and abs(signed["beside"]-beam["With M D/C"])<=.0000051,"signed beam envelope")
+            transfer_results.append({**key,"Beam":signed["place"],"Opening":origin["Opening"],"Storey":origin["Storey"],
+                                     "Time (s)":signed["time_s"],"Tension path D/C":signed["use"],
+                                     "Abs N peak D/C":signed["beside"],"Abs N beam":beam["Beam"],
+                                     "Abs N time (s)":beam["With M time (s)"],"N (kN)":n,"V (kN)":v,"M (kNm)":m,
+                                     "Angle (°)":origin["Angle (°)"],"Span m":span,"Vn (kN)":vn,
+                                     "Replay kN":combined,"Replay ratio":combined/vn,"Tolerance":error,
+                                     "Excess kN":max(0,combined-vn),"Run":run})
         shear, = [x for x in checks if x["Key"]=="plate_shear"]
         # The dimensionless global peak bounds each cut. Allow one printed unit of rounding.
         caps[run] = max(shear["D/C"]+.00001,shear.get("Division") or 0.)
@@ -342,6 +376,9 @@ def performance(data):
     for (layout,schedule),rows in sorted(groups.items()):
         summary.append({"Layout":layout,"Schedule":schedule,"Windows":len(rows),
                         **{k:max((r[k] for r in rows if r[k] is not None),default=None) for k in
-                           ("Project D/C","Net RC D/C","Plate N–M–V D/C","Transfer D/C","Beam cover D/C","FVD force D/C")},
+                           ("Project D/C","Net RC D/C","Whole wall D/C","Plate N–M–V D/C","Transfer D/C",
+                            "Tension path D/C","Beam cover D/C","FVD force D/C")},
+                        "Section review":"Matched" if all(r["Section review"]=="Matched" for r in rows) else "Pending",
                         "Full records":0,"Design":"Open"})
-    return {"Building review":decisions,"Transfer by schedule":summary}
+    return {"Building review":decisions,"Transfer by schedule":summary,
+            "Wall envelopes":wall_results,"Signed transfer":transfer_results}

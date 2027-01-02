@@ -315,4 +315,4 @@ def tables():
     studies = review55.tables(STORE, {**tabs, **measured})
     result = {"Decision": tabs["Decision"], "Assessment overview": list(assessment46.overview(evidence)),
             "Member assessment": evidence, **measured, **studies, **({"Later screens": later} if later else {}), **tabs}
-    return {**review55.performance(result), **result}
+    return {**review55.performance(result, data), **result}

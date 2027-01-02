@@ -1,6 +1,6 @@
-"""Two comparisons beside the checks of a finished run, both at the real strength and with all forces of the same moment.
+"""Two comparisons beside the checks of a finished run, with separate material assumptions and with all forces of the same moment.
 
-* ``coupling_signed``: the diagonals of a coupling beam under shear, bending and axial force. Tension loads the diagonals, compression does not.
+* ``coupling_signed``: the diagonals of a coupling beam under shear, bending and axial force. This sensitivity assigns only the tensile portion of N to the diagonals.
   The earlier comparison (``saved_evidence._beam_envelopes``) counts compression like tension. Its value is kept in ``beside``.
 * ``wall_section``: axial force and bending of a whole pier, so concrete, bars and steel plate together. The earlier comparison
   (``wall_steel_plates.elastic_use``) takes the plate alone with its own part of the forces. Its value is kept in ``beside``.
@@ -33,35 +33,10 @@ def beam_use(v, n, m, cage, fy, length):
 
 
 def wall_curve(wall, fcc, fy=550.):
-    """Axial force (kN, compression positive) and bending strength (kN·m) of a whole pier, from pure tension to pure compression.
-
-    Plane sections, 0.003 at the edge and the rectangular stress block of ACI 318-25 §22.2.2, pp. 439–440. ``fcc`` belongs to the concrete inside
-    the hoops of both ends. Cover and web keep the cylinder strength. The plate has 1.1 Fy.
-    """
-    from components.nonlinear_time_history.designed_reinforcement import DesignedModel
-    from components.nonlinear_time_history.wall_steel_plates import E, EXPECTED_YIELD, FY
-
-    fc = DesignedModel._grade(wall["fck_MPa"])["fc_cylinder_mpa"]
-    length, net, zone, hoop = wall["length_mm"], wall["thickness_mm"] - wall["plate_mm"], wall["end_zone_mm"], COVER + 12
-    step = length / FIBRES
-    x = (np.arange(FIBRES) + .5) * step
-    first, last = x < zone, x > length - zone
-    count, size = wall["end_bars"] or (0, 0.)
-    end, steel = count * math.pi * size ** 2 / 4, np.zeros(FIBRES)
-    steel[first], steel[last] = end / first.sum(), end / last.sum()
-    web = ~(first | last)
-    steel[web] = (wall["vertical_steel_mm2"] - 2 * end) / web.sum()
-    core = (net - 2 * hoop) / net * (zone - hoop) / zone
-    stress = .85 * np.where(web, fc, fc + (fcc - fc) * core)
-    block = max(.65, .85 - .05 * (fc - 28) / 7)                                     # Table 22.2.2.4.3
-    plate, yielded, area = wall["plate_mm"] * step, EXPECTED_YIELD * FY, net * step - steel
-    pulled, pressed = -(fy * steel.sum() + yielded * plate * FIBRES) / 1e3, ((stress * area).sum() + fy * steel.sum() + yielded * plate * FIBRES) / 1e3
-    axial, moment = [pulled], [0.]
-    for depth in np.concatenate([np.geomspace(.01, 1.2, 160), np.geomspace(1.25, 200, 60)]) * length:
-        strain = CRUSHED * (depth - x) / depth
-        force = np.where(x < block * depth, stress * area, 0.) + np.clip(strain * 2e5, -fy, fy) * steel + np.clip(strain * E, -yielded, yielded) * plate
-        axial.append(force.sum() / 1e3), moment.append((force * (length / 2 - x)).sum() / 1e6)
-    return np.array([*axial, pressed]), np.array([*moment, 0.])
+    """Whole-pier N–M at expected yield. [REF docs/source/components/ui/section58.py.md]"""
+    from components.nonlinear_time_history.wall_steel_plates import EXPECTED_YIELD, FY
+    from components.ui.section58 import wall_curve as section_curve
+    return section_curve(wall, fcc, fy, plate_mpa=EXPECTED_YIELD*FY)
 
 
 def wall_use(curve, n, m):
@@ -118,7 +93,7 @@ def read(top):
     heights = sorted({w["z_m"] for w in design["walls"] if w["pier"].startswith("Y")})      # each storey starts at the foot of its Y walls
     for j, name in enumerate(piers):
         w = walls[name.split("@")[0]]
-        key = tuple(w[k] for k in ("length_mm", "thickness_mm", "plate_mm", "end_zone_mm", "vertical_steel_mm2", "fck_MPa")), tuple(w["end_bars"] or ())
+        key = tuple(w[k] for k in ("length_mm", "thickness_mm", "plate_mm", "end_zone_mm", "vertical_steel_mm2", "fck_MPa")), tuple(w["end_bars"] or ()), json.dumps(w["end_hoops"], sort_keys=True)
         if key not in curves:
             core = model.wall_end_core(w, w["end_bars"][1], w["end_hoops"], grade["fc_cylinder_mpa"], abs(grade["eps_c0"]), float(design["steel_fy_MPa"]), resolve_ecu_coefficient()) if w["end_bars"] else None
             curves[key] = wall_curve(w, core["fcc"] if core else grade["fc_cylinder_mpa"], float(design["steel_fy_MPa"]))
