@@ -7,3 +7,7 @@ Find the active implementation before changing or adding code. Read the relevant
 For literature-based nonlinear values and NLTHA, use the verified source values module, keep one source per component and record conflicting papers. [Literature and NLTHA rules](../../engineering/rules/LITERATURE_VALUES_AND_NLTHA.md)
 
 Before editing or resuming work, follow the [shared handoff protocol](../../engineering/agent_edits/HANDOFF.md). When using a read-only session, verify the revision and return the review to the shared task for an authorized writer.
+
+## Current state
+
+The current building is Trial 3 with final sizes, the same in M0 to M6. Short nonlinear runs are in progress. [Sizes, bars, runs and decisions of the user](../../AGENTS.md) · [Results of the finished runs](../../docs/validation/20261231_FINAL_RUNS/README.md) · [Comparison of M0 to M6 and proposed layout](../../docs/validation/20261231_FINAL_RUNS/QuickResults/Sizes/Layout_Comparison.md) · [Who does what](../../engineering/registry/WORK_BOARD.csv)
