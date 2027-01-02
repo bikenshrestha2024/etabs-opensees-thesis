@@ -1,6 +1,6 @@
 # Results for the final sizes, M0 to M6
 
-**55 of 133 short runs are finished. Project D/C inside the stated limits in 55 short intervals. Design acceptance remains open. Review references separately. A ratio of 1.00 is the limit.**
+**56 of 133 short runs are finished. Project D/C inside the stated limits in 56 short intervals. Design acceptance remains open. Review references separately. A ratio of 1.00 is the limit.**
 
 ## Sizes and D/C ratios
 
@@ -61,6 +61,7 @@
 | M3 | Hector Mine | YX | 1 | latest | 10.0 | 356 | 405 | 0.55 | 0.62 | 67,997 | 65,718 | 0.69 | Shear walls: residual shear in RC and jamb links over the RC reference |
 | M4 | Hector Mine | YX | 1 | latest | 10.0 | 353 | 397 | 0.55 | 0.61 | 68,054 | 65,263 | 0.77 | Dampers: force over the rating, with margins |
 | M5 | Hector Mine | YX | 1 | latest | 10.0 | 341 | 392 | 0.56 | 0.56 | 69,148 | 57,869 | 0.67 | Shear walls: residual shear in RC and jamb links over the RC reference |
+| M6 | Hector Mine | YX | 1 | latest | 10.0 | 342 | 385 | 0.55 | 0.56 | 68,334 | 59,126 | 0.77 | Dampers: force over the rating, with margins |
 | M0 | Hector Mine | YX | 2 | latest | 5.0 | 209 | 420 | 0.24 | 0.52 | 37,373 | 38,838 | 0.55 | Beams: shear and torsion over the real strength of the hoops |
 | M1 | Hector Mine | YX | 2 | latest | 5.0 | 190 | 393 | 0.23 | 0.49 | 37,153 | 37,528 | 0.57 | Columns: axial force over 0.80 P0 |
 | M2 | Hector Mine | YX | 2 | latest | 5.0 | 200 | 403 | 0.24 | 0.50 | 36,718 | 37,674 | 0.56 | Dampers: force over the rating, with margins |
@@ -101,12 +102,12 @@ Whole wall section: axial force and bending of one moment on concrete, confined 
 
 | Comparison | Highest | Plate at 379.5 MPa | Run | Storey, member | Runs above 1 | Earlier comparison | Its highest | Decided by |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Whole wall section, concrete, bars and plate together | 1.06 | 0.98 | M5 Northridge XY part 1 | 1, X12_Z0-2.5_X16-18 | 5 of 55 | Plate alone | 1.22 | Strain of the steel plate |
-| Coupling beam diagonals, only tension adds to the shear | 1.17 | — | M5 Northridge YX part 1 | 1, 722 | 48 of 55 | Compression counted like tension | 1.31 | Rotation |
+| Whole wall section, concrete, bars and plate together | 1.06 | 0.98 | M5 Northridge XY part 1 | 1, X12_Z0-2.5_X16-18 | 5 of 56 | Plate alone | 1.22 | Strain of the steel plate |
+| Coupling beam diagonals, only tension adds to the shear | 1.17 | — | M5 Northridge YX part 1 | 1, 722 | 49 of 56 | Compression counted like tension | 1.31 | Rotation |
 
 ## Comparisons above 1 and what decides
 
-Highest values of 2 January 2027. Project checks and independent references answer different questions. Confirm load transfer before acceptance. The paired bars add a second vertical bar beside the first seven at both ends of every X wall pier, and Ø36 bars in four beams of storey 13. Values with the paired bars are calculated from saved runs with other bars. Solved runs with these bars replace them.
+Highest values of 2 January 2027. A comparison above 1 is no failed member when the check named beside it holds. The paired bars add a second vertical bar beside the first seven at both ends of every X wall pier, and Ø36 bars in four beams of storey 13. Values with the paired bars are calculated from saved runs with other bars. Solved runs with these bars replace them.
 
 | Comparison | Highest | Run and member | Clause and page | Decided by | Its highest | With the paired bars |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -122,7 +123,7 @@ Highest values of 2 January 2027. Project checks and independent references answ
 - Coupling beam, shear with pull. Shear and axial pull at one moment over the strength of the diagonals in tension. Hinge rotation measures deformation. Axial transfer, diagonal development, compression and cyclic degradation require separate evidence.
 - Concrete cover of a beam. Compression strain outside the stirrups over the strain at which the model drops the cover. Bending of a beam is judged by deformation. The cover can spall, and the confined core inside the stirrups must stay below its own limit.
 
-## Members in the 55 finished runs
+## Members in the 56 finished runs
 
 **No listed governing ratio exceeds 1. Review the supplementary comparisons and missing evidence separately.**
 
@@ -174,4 +175,4 @@ Highest values of 2 January 2027. Project checks and independent references answ
 - Compare layouts only for the same motion, direction, interval and beam bars.
 - Keep means retain the trial size under the governing checks. Supplementary comparisons, detailing and full records remain open.
 
-Tables: [Sizes](Sizes.csv), [Response](Response.csv), [Checks](Checks.csv), [Results](Results.csv), [Linear](Linear.csv), [Methods](Methods.csv) (gravity, ESM and MRSM apart), [Layouts](Layouts.csv) and [Effects](Effects.csv) (see the [comparison of M0 to M6](Layout_Comparison.md)), [Dampers](Dampers.csv), [Sections](Sections.csv) (whole wall section and coupling beam diagonals). Written by `size_report.py`.
+Tables: [Sizes](Sizes.csv), [Response](Response.csv), [Checks](Checks.csv), [Results](Results.csv), [Linear](Linear.csv), [Methods](Methods.csv) (gravity, ESM and MRSM apart), [Dampers](Dampers.csv), [Sections](Sections.csv) (whole wall section and coupling beam diagonals). Written by `size_report.py`.
