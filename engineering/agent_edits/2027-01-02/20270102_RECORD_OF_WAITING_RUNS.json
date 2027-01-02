@@ -1,0 +1,33 @@
+{
+ "task": "Show the earthquake record of waiting runs, and name the check that decides beside every comparison above 1.",
+ "editor": "Claude Code",
+ "model": "claude-opus-5-6",
+ "utc": "2027-01-02T06:10:00+00:00",
+ "existing_code_search": "run_queue.py, run_checks.py, check_sources.py and size_report.py. The reference tables of Codex of the same day are kept and extended.",
+ "finding": "The form read the record folder only from the files of the run itself. A waiting run gets them just before its start, so the form said that the record is not on the PC. All 16 records were there. The 190 comparisons above 1 use limits without confinement, without the steel plate, or at first yield. In the same runs every deciding check is below 1. The column limit 0.40 fck Ag of IS 13920:2016 holds in the design runs of all seven layouts: gravity 0.56, ESM 0.91, MRSM 0.81.",
+ "change": "Waiting runs take the record folder from the other runs of the queue and use a file only when its sha256 is the registered one. A column Decided by stands in the form and in the combined Excel and Word reports.",
+ "result": "35 of 133 short runs, 850 deciding checks, none above 1, no duplicate check. Published and live tables are the same. No size, bar, limit, force or model change.",
+ "test_result": "Full suite in 32 parts: 9,963 passed, 199 skipped, 1 failed. The failed test expected a clause for members that M0 does not have, which the table lists as Absent since the commit of Codex of the same day. The test was made precise and its part repeated: 432 passed. In total 9,964 passed, 0 failed. Publishing of one finished run and of the combined results was rehearsed with the same tables.",
+ "engineering_status": "RESEARCH_REVIEW_NOT_APPROVED",
+ "open": "Connections and receiving beams for the full brace force, studs and anchorage of the plate, damper rating of a maker, and the remaining 98 short runs.",
+ "edited_paths": [
+  "REPORTS/INDEX.csv",
+  "REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/FINAL_RUNS/EARTHQUAKE_SETS/Size_Results_M0-M6.docx",
+  "REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/FINAL_RUNS/EARTHQUAKE_SETS/Size_Results_M0-M6.xlsx",
+  "components/ui/run_checks.py",
+  "components/ui/run_queue.py",
+  "components/validation/check_sources.py",
+  "docs/source/components/ui/run_checks.py.md",
+  "docs/source/components/ui/run_queue.py.md",
+  "docs/source/components/validation/check_sources.py.md",
+  "docs/validation/20261231_FINAL_RUNS/README.md",
+  "docs/validation/20261231_FINAL_RUNS/size_report.py",
+  "engineering/agent_edits/2027-01-02/20270102_RECORD_OF_WAITING_RUNS.json",
+  "engineering/agent_edits/INDEX.csv",
+  "engineering/agent_edits/INDEX.md",
+  "engineering/registry/WORK_BOARD.csv",
+  "tests/test_final_sizes_view.py",
+  "tests/test_run_checks.py",
+  "tests/test_run_queue_tab.py"
+ ]
+}

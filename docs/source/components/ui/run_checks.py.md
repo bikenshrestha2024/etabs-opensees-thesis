@@ -6,6 +6,8 @@ The tab shows the checks of finished runs with the final sizes. **Show** chooses
 
 Interaction means axial force and bending acting together in a column or wall. Joint means the block where a beam crosses a column, which is checked for shear. The text above the table uses the filtered rows and identifies missing evidence.
 
+**Decided by** names the check that decides for a comparison in the same run, with PASS or FAIL and its ratio. The pairs are `DECIDED_BY` in [check_sources](../validation/check_sources.py.md). A comparison uses a design strength without confinement, a wall without its steel plate, or the first yield of steel, so a ratio above 1 is no failed member. If one of the deciding checks is missing, the column says “Not checked”. Governing rows say “this check”.
+
 Yellow **Review >1** rows flag supplementary comparisons for review. The plate interaction comparison alone cannot establish yield or a pass. Read it with the recorded strain check. The form shows an exceeded limit or missing strain where applicable. Each reference page must match the saved run, motion, direction and part unambiguously.
 
 | Show | Checks |

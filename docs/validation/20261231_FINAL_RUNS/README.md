@@ -22,6 +22,23 @@ User requests of 31 December 2026 and 1 January 2027: run the nonlinear time his
 
 These are short sizing trials. They are no full records under NBC 105:2025 main code §9.3, pp. 45–48, and no design approval. One direction at a time is the project check. NBC 105:2025 main code §9.3.2.3(c), p. 47, asks for the pair of components together.
 
+### Which check decides beside each comparison
+
+None of these ratios is a failed member. Each one uses a limit that does not fit a nonlinear run: a design strength without confinement, a wall without its steel plate, or the first yield of steel. The check with the real strength or the deformation limit decides. The values are the highest of all 28 pages.
+
+| Comparison | Highest | What its limit is | Check that decides | Its highest D/C |
+| --- | ---: | --- | --- | ---: |
+| Wall shear | 2.29 | 0.62 √fck of a concrete wall without a plate, NBC 105:2025 Annex A §5.2, p. 77 | Shear of a pier on its steel plate alone, ACI 318-25 §A.11.3.2.1, p. 630 | 0.85 |
+| Column compression | 1.63 | 0.40 fck Ag for factored design forces, IS 13920:2016 §7.1, p. 7 | 0.80 of the strength with confined concrete, ACI 318-25 §22.4.2, p. 440 | 0.79 |
+| Plate forces together | 1.22 | First yield of the plate at 1.1 Fy, ANSI/AISC 341-22 Table A3.2, p. 9.1-6 | Strain of the plate, ACI 318-25 §A.11.3.2.1(c), p. 630 | 0.40 |
+| Brace compression | 1.11 | Buckling force, ANSI/AISC 360-22 §E3, pp. 16.1-40–41 | Shortening after buckling, ANSI/AISC 342-22 Table C3.4, p. 38 | 0.39 |
+| Brace tension | 1.02 | Yield force, ANSI/AISC 360-22 §D2(a), p. 16.1-32 | Extension after yield, ANSI/AISC 342-22 Table C3.4, p. 39 | 0.19 |
+| Coupling beam shear | 1.00004 | Force at which the diagonals yield, NBC 105:2025 Annex A §5.5(2), p. 79 | Rotation, Naish et al. 2013, Table 5, p. 1074 | 0.41 |
+
+The column limit of IS 13920 holds where it applies. Read from the saved design runs of all seven layouts, the largest compression is 0.56 of 0.40 fck Ag in gravity, 0.91 in ESM and 0.81 in MRSM, all in M1 except gravity in M0 and M2.
+
+The load path still has to be designed: the connections and the beams beside a brace for its full force (8,571 kN in tension and 8,321 kN in compression in M1 Northridge XY), and the studs and the anchorage of the plate. The form and the combined Excel and Word reports show the deciding check beside every comparison.
+
 ## Order
 
 126 runs, 802 s of shaking. YX runs first and XY follows, each with M0 to M6. Then the next earthquake starts, so both directions of an earthquake are complete early.

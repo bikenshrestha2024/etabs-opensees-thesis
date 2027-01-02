@@ -26,7 +26,7 @@ There is no stop button, because a stopped run is lost. **Hibernate PC** is at t
 
 ## Data of the selected run
 
-The drawing shows both records over their whole length. The light band is the studied interval and the dark band is the part that is calculated. In YX the second component acts in X.
+The drawing shows both records over their whole length. A waiting run has no files of its own before its start. Its record is then read from the folder that the other runs of the queue use, and only when the file has the sha256 of the register. The light band is the studied interval and the dark band is the part that is calculated. In YX the second component acts in X.
 
 The list shows the record, scale, seconds, site, analysis settings, concrete strengths, wall, brace, coupling beam and damper models, recorders, member sizes, results and file identities. The input file hash and saved configuration must match the selected job. The reader never borrows another interval's preparation. The size cache is separate for each input folder and refreshes on changes to the input files. One direction pair is used, NBC 105:2025 main code §9.3.2.3(c), p. 47.
 

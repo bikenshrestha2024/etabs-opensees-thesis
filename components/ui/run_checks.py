@@ -12,7 +12,7 @@ import json
 from components.ui import size_results, table_filters
 from components.validation import check_sources
 
-COLUMNS = {"Layout": 54, "Earthquake": 92, "Direction": 66, "Part": 40, "Bars": 72, "Member": 108, "Check": 270, "D/C": 82, "Result": 100, "Storey": 52, "Element": 130, "Code or source": 480}
+COLUMNS = {"Layout": 54, "Earthquake": 92, "Direction": 66, "Part": 40, "Bars": 72, "Member": 108, "Check": 270, "D/C": 82, "Result": 84, "Decided by": 290, "Storey": 52, "Element": 130, "Code or source": 420}
 FILTERS = "Layout", "Earthquake", "Direction", "Bars", "Member", "Check", "Storey", "Result"
 GROUPS = {
     "Interaction and joints": ("both_axes_use", "axial_use", "joint_shear", "wall_core", "wall_shear_pier", "plate_use", "plate_strain"),
@@ -40,7 +40,7 @@ def rows(data):
         out.append({"key": r["check"], "run": r["run"], "use": -1 if use is None else use, "Layout": r["layout"], "Earthquake": r["event"], "Direction": r["direction"], "Part": r["part"],
                     "Bars": _bars(runs.get(r["run"]), r), "Member": r["member"], "Check": size_results.PLAIN.get(r["check"], r["compared"]),
                     "D/C": "—" if use is None else f"{use:.5f}" if abs(use - 1) < 0.005 else f"{use:.2f}",
-                    "Result": "Open" if use is None else "FAIL" if use > 1 else "PASS", "Storey": r["storey"], "Element": r["place"],
+                    "Result": "Open" if use is None else "FAIL" if use > 1 else "PASS", "Decided by": "this check", "Storey": r["storey"], "Element": r["place"],
                     "Code or source": check_sources.short(r["check"]) if r["check"] in check_sources.SOURCES else ""})
     return sorted(out, key=lambda r: -r["use"])
 
@@ -59,6 +59,18 @@ def reference_text(use):
     if use != 1 and round(use, 5) == 1:
         return str(use)
     return f"{use:.5f}"
+
+
+def decided(key, index):
+    """(D/C, check) of the highest deciding check that belongs to a comparison in the same run. None when one is missing. [REF docs/source/components/ui/run_checks.py.md]"""
+    keys = check_sources.DECIDED_BY.get(key, ())
+    found = [(index.get(k), k) for k in keys]
+    return max(found) if found and all(use is not None for use, _ in found) else None
+
+
+def decided_text(found):
+    """PASS or FAIL, the ratio and the name of the deciding check. [REF docs/source/components/ui/run_checks.py.md]"""
+    return f"{'FAIL' if found[0] > 1 else 'PASS'} {found[0]:.2f} · {size_results.PLAIN[found[1]]}" if found else "Not checked"
 
 
 def _references(data, folder):
@@ -103,8 +115,8 @@ def _references(data, folder):
             for row in page:
                 if row["counts"] != "side value" or row["check"] in index:
                     continue
-                use = size_results._ratio(row)
-                entries.append({"reference": True, "key": row["check"], "run": key, "use": -1 if use is None else use,
+                use, rule = size_results._ratio(row), decided(row["check"], index)
+                entries.append({"reference": True, "decided": rule, "Decided by": decided_text(rule), "key": row["check"], "run": key, "use": -1 if use is None else use,
                                 "Layout": v["layout"], "Earthquake": v["event"], "Direction": v["direction"], "Part": str(v["part"]),
                                 "Bars": _bars(run, v), "Member": row["member_kind"], "Check": row["title"], "D/C": reference_text(use),
                                 "Result": "Open" if use is None else "Review >1" if use > 1 else "Reference",
@@ -127,7 +139,9 @@ def reference_summary(refs):
         location = "—"
         if top:
             location = f"{top['Layout']} {top['Earthquake']} {top['Direction']} part {top['Part']}"
-        yield dict(bars=bars, key=key, member=label["Member"], check=label["Check"],
+        rules = [r["decided"] for r in group_rows if r.get("decided")]
+        rule = max(rules, default=None) if len(rules) == len(group_rows) else None
+        yield dict(decided_use=rule and rule[0], decided_by=size_results.PLAIN[rule[1]] if rule else "Not checked", bars=bars, key=key, member=label["Member"], check=label["Check"],
                    valid=len(valid), above=sum(r["use"] > 1 for r in valid), gaps=len(group_rows) - len(valid),
                    use=top["use"] if top else None, location=location,
                    storey=top["Storey"] if top else "—", element=top["Element"] if top else "—")
@@ -136,8 +150,9 @@ def reference_summary(refs):
 def explain(name, found):
     """What the group "Interaction and joints" means, in plain words and with its highest values. [REF docs/source/components/ui/run_checks.py.md]"""
     if name == "Published references":
-        return ("These ratios use separate comparison limits. The count above 1 uses unrounded values. "
-                "Use the Bars filter to compare matching reinforcement. Missing evidence stays open.")
+        return ("A ratio above 1 here is no failed member. These limits use a design strength without confinement, a wall without its steel plate, or the first yield of steel. "
+                "Decided by shows the check with the real strength in the same run.\n"
+                "The count above 1 uses unrounded values. Use the Bars filter to compare matching reinforcement. Missing evidence stays open.")
     if name != "Interaction and joints":
         return ""
 
@@ -260,7 +275,7 @@ class RunChecks:
         """The limit, the clause and the documents of the marked check. [REF docs/source/components/ui/run_checks.py.md]"""
         row = self._marked()
         if row and row.get("reference"):
-            self.source.configure(text="Reference comparison only. " + (row["Code or source"] or "Basis missing"))
+            self.source.configure(text="Reference comparison only. " + (row["Code or source"] or "Basis missing") + f"\nDecided by: {row['Decided by']}.")
         else:
             self.source.configure(text=check_sources.text(row["key"]) if row and row["key"] in check_sources.SOURCES else "")
 

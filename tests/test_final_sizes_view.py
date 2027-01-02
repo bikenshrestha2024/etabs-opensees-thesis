@@ -145,7 +145,8 @@ def test_member_review_shows_only_the_runs_of_today(tmp_path):
         panel.opener = opened.append
         panel.checks()
         assert opened == [panel.runs.get_children()[0]] and panel.run() == opened[0]
-        assert all(m[5] for m in members)                                     # every check names its clause
+        absent = {m[0] for m in members if m[2] == "Absent"}                     # M0 has no steel braces and no dampers, so they have no check
+        assert absent <= {"Steel braces", "Dampers"} and all(m[5] for m in members if m[0] not in absent)     # every check names its clause
         panel.filters.choose(Earthquake="Chi-Chi", Direction="YX")
         assert {tuple(panel.runs.item(k, "values")[1:3]) for k in panel.runs.get_children()} == {("Chi-Chi", "YX")}
         panel.show_earthquake("M2", "Chi-Chi", "45°", "is still running.")          # a run that has no checks yet leads to its earthquake. No real run has this direction

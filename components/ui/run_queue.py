@@ -429,6 +429,31 @@ def acceleration(path):
     return tuple(out)
 
 
+@lru_cache(maxsize=64)
+def _same_record(path, digest, stamp):
+    return sha256(Path(path).read_bytes()).hexdigest() == digest
+
+
+def record_files(root, row, pair):
+    """The two matched records of a run, or None. A waiting run has no files yet, so the other runs of its queue name the folder.
+    Only a file with the registered sha256 is used. [REF docs/source/components/ui/run_queue.py.md]"""
+    root, seen = Path(root), set()
+    own = data_folder(row.get("root", root), row)
+    places = ([own / "Nonlinear_RC_Config.json"] if own else []) + [x for top in ("Prepared", "Runs") for x in sorted(root.glob(top + "/*/*/Nonlinear_RC_Config.json"))]
+    for place in places:
+        try:
+            folder = Path(json.loads(place.read_bytes())["x_path"]).parent
+            if folder in seen:
+                continue
+            seen.add(folder)
+            files = [folder / x["source_filename"] for x in pair]
+            if all(_same_record(f, x["matched_sha256"], f.stat().st_mtime_ns) for f, x in zip(files, pair)):
+                return files
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+    return None
+
+
 def data_folder(root, row):
     """Only this run's verified inputs, or its current preparation before launch. [REF docs/source/components/ui/run_queue.py.md]"""
     from components.ui.trial_sizes import _read
@@ -786,12 +811,9 @@ class RunQueue:
             canvas.create_rectangle(at(start), top, max(at(start + reached), at(start) + 1), bottom, fill="#93c1d9", outline="")
         canvas.create_text(left, 13, anchor="w", fill="#15576b", text=f"{r['layout']} {r['event']} {r['orientation']}: {start:g} to {start + length:g} s of {total:.1f} s are calculated"
                            + (f", done to {start + reached:.2f} s" if reached else ""))
-        folder = data_folder(r.get("root", self.root), r)
-        records = None
-        try:
-            place = Path(json.loads((folder / "Nonlinear_RC_Config.json").read_bytes())["x_path"]).parent
-            records = [acceleration(place / x["source_filename"]) for x in pair]
-        except (OSError, ValueError, KeyError, TypeError):
+        files = record_files(self.root, r, pair)
+        records = [acceleration(x) for x in files] if files else None
+        if not records:
             canvas.create_text((left + right) / 2, (top + bottom) / 2, fill="#435a66", text="The record file is not on this PC.")
         lane = (bottom - top) / 2
         for k, (name, x) in enumerate(zip("XY", pair)):

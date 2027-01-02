@@ -95,6 +95,26 @@ SOURCES = {
 }
 
 
+# A comparison uses a design strength without confinement, a wall without its steel plate, or the first yield of steel.
+# These checks use the real strength or the deformation limit, and they decide in a nonlinear run.
+_WALL_CHECKS = "wall_shear_pier", "wall_shear_storey"
+DECIDED_BY = {
+    "column_axial": ("axial_use", "column_core"),
+    "column_shear": ("column_shear_expected",),
+    "beam_shear": ("beam_shear_expected",),
+    "beam_shear_torsion": ("beam_shear_expected",),
+    "wall_shear": _WALL_CHECKS,
+    "wall_shear_storey_concrete": ("wall_shear_storey",),
+    "wall_shear_pier_concrete": ("wall_shear_pier",),
+    "wall_bars_concrete": _WALL_CHECKS,
+    "plate_use": ("plate_strain", "plate_shear"),
+    "coupling_shear": ("coupling_turn",),
+    "brace_tension": ("brace_extension",),
+    "brace_compression": ("brace_shortening",),
+    "brace_fracture": ("brace_shortening", "brace_extension"),
+}
+
+
 # What each check of a finished run compares, in one plain sentence. The exact limit and its clause stand in SOURCES.
 _HOOP = "{} is compared with the strain at which the first {} would break."
 _PIER = "1.3 times the shear of {} is compared with the reduced strength of the steel plate or of the concrete. Both are never added."

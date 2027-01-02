@@ -191,6 +191,27 @@ def test_filtered_evidence_cannot_clear_a_missing_or_failed_strain(place):
         root.destroy()
 
 
+def test_every_comparison_names_the_check_that_decides():
+    """A ratio above 1 against a design strength without confinement looked like a failed member. The check with the real strength stands beside it."""
+    index = dict(axial_use=0.79, column_core=0.18, wall_shear_pier=0.68, wall_shear_storey=1.2, plate_strain=0.4)
+    assert run_checks.decided("column_axial", index) == (0.79, "axial_use")
+    assert run_checks.decided_text(run_checks.decided("column_axial", index)) == "PASS 0.79 · Axial force"
+    assert run_checks.decided_text(run_checks.decided("wall_shear", index)) == "FAIL 1.20 · Shear of all walls of one direction"
+    assert run_checks.decided("plate_use", index) is None and run_checks.decided_text(None) == "Not checked"   # its shear check is missing
+    assert run_checks.decided("unknown", index) is None
+    from components.validation import check_sources
+    used = {k for keys in check_sources.DECIDED_BY.values() for k in keys}
+    assert used <= set(size_results.PLAIN) and not used & set(check_sources.DECIDED_BY)
+    data = size_results.read(size_results.FOLDER)
+    refs = run_checks._references(data, size_results.FOLDER.parent / "Runs")
+    above = [r for r in refs if r["use"] > 1]
+    assert above and all(r["Decided by"][:4] in ("PASS", "FAIL") for r in above)
+    assert all(r["Decided by"] == "this check" for r in run_checks.rows(data))
+    for row in run_checks.reference_summary(refs):
+        same = [r["decided"][0] for r in refs if r["key"] == row["key"] and r["Bars"] == row["bars"] and r["decided"]]
+        assert (row["decided_use"] == max(same)) if same else row["decided_use"] is None
+
+
 def test_reference_summary_separates_bar_sets_and_unrounded_ratios():
     common = dict(key="brace_tension", Member="Braces", Check="Tension", Layout="M5",
                   Earthquake="Kobe", Direction="XY", Part="2", Storey="13", Element="B1")
@@ -227,7 +248,7 @@ def test_report_groups_references_and_holds_an_incomplete_family_open(tmp_path, 
         assert sum(r[3] + r[5] for r in rows) == len(details)
         assert sum(r[4] for r in rows) == sum(r[8] == "Review >1" for r in details)
         plate = max((r for r in rows if r[0] == "latest" and r[1] == "Steel plates"), key=lambda r: r[6])
-        assert plate[6] > 1
+        assert plate[6] > 1 and plate[10] < 1 and "plate" in plate[11]         # the strain or the shear of the plate decides
     finally:
         wb.close()
     words = " ".join(c.text for t in Document(word).tables for row in t.rows for c in row.cells)

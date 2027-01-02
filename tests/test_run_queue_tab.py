@@ -117,6 +117,24 @@ def test_the_record_is_drawn_from_lows_and_highs():
     assert rq.envelope([], 5) == []
 
 
+def test_a_waiting_run_shows_the_record_its_queue_will_use(tmp_path):
+    """A waiting run has no files yet. On 2 January 2027 the form said that its record is not on the PC, although all 16 were there."""
+    data = tmp_path / "records"
+    data.mkdir()
+    pair = [dict(source_filename=f"Matched_{c}.txt", matched_sha256=sha256(f"0.0 {k}.5\n".encode()).hexdigest()) for k, c in enumerate("BA")]
+    for k, x in enumerate(pair):
+        (data / x["source_filename"]).write_bytes(f"0.0 {k}.5\n".encode())
+    queue = tmp_path / "queue"
+    waiting = dict(ROWS[0], state="WAITING", name="OutriggerBeamsT3_M0_Hector-Mine_YX_ULS_1", event="Hector Mine")
+    assert rq.record_files(queue, waiting, pair) is None                      # nothing names a folder yet
+    _write(queue / "Runs/a/a/Nonlinear_RC_Config.json", dict(x_path=str(tmp_path / "moved" / "Matched_B.txt")))
+    _write(queue / "Runs/b/b/Nonlinear_RC_Config.json", dict(x_path=str(data / "Matched_other.txt")))
+    found = rq.record_files(queue, waiting, pair)
+    assert [x.name for x in found] == ["Matched_B.txt", "Matched_A.txt"] and rq.acceleration(found[1]) == (1.5,)
+    (data / "Matched_A.txt").write_bytes(b"0.0 9.9\n")
+    assert rq.record_files(queue, waiting, pair) is None                      # another record is never drawn under this name
+
+
 def test_the_tab_fills_and_its_buttons_write_the_order(tmp_path, monkeypatch):
     tk = pytest.importorskip("tkinter")
     from tkinter import ttk

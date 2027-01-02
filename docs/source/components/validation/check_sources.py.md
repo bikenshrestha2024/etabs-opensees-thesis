@@ -16,6 +16,8 @@ python -m components.validation.check_sources
 
 ## List
 
+`DECIDED_BY` gives the deciding checks of every comparison. The [run checks tab](../ui/run_checks.py.md) and the combined reports show them beside it.
+
 | Member | Check | Role | Clause and page | Limit |
 |---|---|---|---|---|
 | Storeys | Drift | Decides | NBC 105:2025 main code §5.5.3, p. 37 | 2.5 % of the storey height at ULS. |

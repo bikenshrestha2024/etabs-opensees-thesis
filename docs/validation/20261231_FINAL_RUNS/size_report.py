@@ -337,9 +337,9 @@ def office(source, target):
         def _literature(self):
             sheet = self.book.add_worksheet("References")
             self._title(sheet, "Supplementary comparisons", note)
-            fields = ("Layout", "Earthquake", "Direction", "Part", "Bars", "Member", "Check", "D/C", "Result", "Storey", "Element", "Code or source")
+            fields = ("Layout", "Earthquake", "Direction", "Part", "Bars", "Member", "Check", "D/C", "Result", "Storey", "Element", "Decided by", "Code or source")
             self._header(sheet, 3, fields)
-            for k, width in enumerate((9, 16, 11, 7, 11, 19, 43, 12, 15, 10, 25, 78)):
+            for k, width in enumerate((9, 16, 11, 7, 11, 19, 43, 12, 15, 10, 25, 46, 78)):
                 sheet.set_column(k, k, width)
             for line, row in enumerate(refs, 4):
                 values = dict(row, Bars=bars[row["run"]])
@@ -379,7 +379,8 @@ def office(source, target):
             (C("bars", "Bars", "@"), C("member", "Member", "@"), C("check", "Comparison", "@"),
              C("valid", "Valid", "0"), C("above", "Above 1", "0"), C("gaps", "Invalid", "0"),
              C("use", "Highest ratio", "0.00000###"), C("location", "Layout and motion", "@"),
-             C("storey", "Storey", "@"), C("element", "Element", "@")), comparisons,
+             C("storey", "Storey", "@"), C("element", "Element", "@"),
+             C("decided_use", "Highest deciding D/C", "0.00"), C("decided_by", "Check that decides", "@")), comparisons,
             f"{covered} matching pages. Latest means new bars. Counts use unrounded ratios. Missing pages and absent hardware are excluded.")
     Book(paths[0], dict(tables=made, plan={}), drawn)
     w = _Word(dict(tables={}), drawn)
@@ -428,13 +429,16 @@ def office(source, target):
     w.doc.add_page_break()
     w.heading("References above unity")
     w.text(note)
+    w.text("A ratio above 1 in this table is no failed member. The limits use a design strength without confinement, a wall without its steel plate, or the first yield of steel. "
+           "The last column gives the highest check with the real strength in the same runs, and that check decides.")
     w.text("These comparisons use different limits from the governing checks. Review load transfer, anchorage and restraint before accepting a size.")
     w.text("Latest means new beam bars. Counts use unrounded ratios and include only valid comparisons on matched pages. "
            "The schedules cover different motions. A difference between peaks cannot isolate the effect of a bar change.")
-    w.table("Flagged comparisons by beam bars", ("Member and comparison", "Bars", "Above 1 / valid", "Highest ratio", "Layout and motion", "Storey"),
+    w.table("Flagged comparisons by beam bars", ("Member and comparison", "Bars", "Above 1 / valid", "Highest ratio", "Layout and motion", "Storey", "Decided by"),
             [(f"{r['member']} · {r['check']}", r["bars"], f"{r['above']} / {r['valid']}",
-              run_checks.reference_text(r["use"]), r["location"], str(r["storey"])) for r in comparisons if r["above"]],
-            (2.9, .75, .8, 1.1, 1.95, .65), (0, 1, 4))
+              run_checks.reference_text(r["use"]), r["location"], str(r["storey"]),
+              "Not checked" if r["decided_use"] is None else f"{r['decided_use']:.2f} · {r['decided_by']}") for r in comparisons if r["above"]],
+            (2.1, .65, .75, .8, 1.5, .6, 1.75), (0, 1, 4, 6))
     w.text("Gross concrete wall comparisons exclude plate resistance. Verify how the wall transfers force to the plate. "
            "Check brace restraint and receiver forces together. Compare coupling shear with rotation at the same member and time. "
            "Plate interaction and strain maxima may come from different locations.")
