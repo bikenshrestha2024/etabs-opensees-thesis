@@ -49,31 +49,31 @@ Damped outrigger,use_Joints,"D/C ratio, joints",8,8,-1.9166,-3.6926,-0.8583,Lowe
 Damped outrigger,use_Shear walls,"D/C ratio, shear walls",8,4,-0.6875,-3.5849,0.7924,No clear effect
 Damped outrigger,use_Steel plates,"D/C ratio, steel plates",8,6,-0.8076,-2.6006,0.7699,Mostly lower
 Damped outrigger,use_Coupling beams,"D/C ratio, coupling beams",8,7,-2.4391,-6.3652,0.6048,Mostly lower
-Belt truss,top_X_mm,Top displacement X,15,11,-2.5109,-7.0541,2.6047,No clear effect
-Belt truss,top_Y_mm,Top displacement Y,15,8,-0.2959,-3.2498,3.6668,No clear effect
-Belt truss,drift_X_percent,Storey drift X,15,4,1.8507,-4.2499,8.1469,No clear effect
-Belt truss,drift_Y_percent,Storey drift Y,15,9,0.067,-2.6332,4.1773,No clear effect
-Belt truss,base_shear_X_kN,Base shear X,15,6,1.7703,-1.5961,7.665,No clear effect
-Belt truss,base_shear_Y_kN,Base shear Y,15,5,1.2128,-1.3584,6.5872,No clear effect
-Belt truss,overturning_X_kNm,Overturning moment at the base X,15,5,1.9885,-2.1815,7.2232,No clear effect
-Belt truss,overturning_Y_kNm,Overturning moment at the base Y,15,0,4.5006,0.4354,9.0564,Higher in every interval
-Belt truss,acceleration_X_g,Floor acceleration X,15,7,0.8124,-4.39,7.4764,No clear effect
-Belt truss,acceleration_Y_g,Floor acceleration Y,15,2,2.3871,-0.4446,5.2548,Mostly higher
-Belt truss,twist_mrad,Largest twist of a floor,15,10,-3.2095,-15.5834,15.8247,No clear effect
-Belt truss,core_below_X_kNm,Core moment below the outrigger X,15,15,-14.7227,-32.4429,-5.9588,Lower in every interval
-Belt truss,core_below_Y_kNm,Core moment below the outrigger Y,15,12,-7.1277,-35.8715,17.7502,Mostly lower
-Belt truss,core_base_X_kNm,Core moment at the base X,15,13,-1.8339,-4.115,1.8583,Mostly lower
-Belt truss,core_base_Y_kNm,Core moment at the base Y,15,5,1.7031,-2.465,6.3515,No clear effect
-Belt truss,wall_shear_X_kN,Wall shear at the base X,15,6,1.7519,-1.5164,6.9473,No clear effect
-Belt truss,wall_shear_Y_kN,Wall shear at the base Y,15,4,1.1597,-1.3123,6.9684,No clear effect
-Belt truss,column_force_kN,Column axial force from the earthquake,15,2,13.4242,-2.252,28.1022,Mostly higher
-Belt truss,members_energy_kJ,Net member work at interval end,15,6,-2.5607,-25.5154,6.6307,No clear effect
-Belt truss,use_Beams,"D/C ratio, beams",15,10,-0.8974,-4.8106,4.94,No clear effect
-Belt truss,use_Columns,"D/C ratio, columns",15,12,-2.0288,-8.018,5.2399,Mostly lower
-Belt truss,use_Joints,"D/C ratio, joints",15,10,-2.3442,-16.6008,19.1336,No clear effect
-Belt truss,use_Shear walls,"D/C ratio, shear walls",15,5,5.9416,-4.9954,34.7744,No clear effect
-Belt truss,use_Steel plates,"D/C ratio, steel plates",15,2,2.0516,-2.0397,6.6392,Mostly higher
-Belt truss,use_Coupling beams,"D/C ratio, coupling beams",15,3,10.5264,-3.1385,78.8399,Mostly higher
+Belt truss,top_X_mm,Top displacement X,16,12,-2.9903,-10.1816,2.6047,Mostly lower
+Belt truss,top_Y_mm,Top displacement Y,16,9,-0.5508,-4.373,3.6668,No clear effect
+Belt truss,drift_X_percent,Storey drift X,16,5,1.3682,-5.8686,8.1469,No clear effect
+Belt truss,drift_Y_percent,Storey drift Y,16,10,-0.1208,-2.9376,4.1773,No clear effect
+Belt truss,base_shear_X_kN,Base shear X,16,6,2.0146,-1.5961,7.665,No clear effect
+Belt truss,base_shear_Y_kN,Base shear Y,16,5,1.2327,-1.3584,6.5872,No clear effect
+Belt truss,overturning_X_kNm,Overturning moment at the base X,16,6,1.5202,-5.5036,7.2232,No clear effect
+Belt truss,overturning_Y_kNm,Overturning moment at the base Y,16,1,4.1041,-1.8441,9.0564,Mostly higher
+Belt truss,acceleration_X_g,Floor acceleration X,16,8,0.6994,-4.39,7.4764,No clear effect
+Belt truss,acceleration_Y_g,Floor acceleration Y,16,3,1.7972,-7.0514,5.2548,Mostly higher
+Belt truss,twist_mrad,Largest twist of a floor,16,11,-3.0291,-15.5834,15.8247,No clear effect
+Belt truss,core_below_X_kNm,Core moment below the outrigger X,16,16,-13.9723,-32.4429,-2.7172,Lower in every interval
+Belt truss,core_below_Y_kNm,Core moment below the outrigger Y,16,12,-6.5561,-35.8715,17.7502,Mostly lower
+Belt truss,core_base_X_kNm,Core moment at the base X,16,14,-1.9983,-4.4648,1.8583,Mostly lower
+Belt truss,core_base_Y_kNm,Core moment at the base Y,16,6,1.3442,-4.0391,6.3515,No clear effect
+Belt truss,wall_shear_X_kN,Wall shear at the base X,16,6,2.0356,-1.5164,6.9473,No clear effect
+Belt truss,wall_shear_Y_kN,Wall shear at the base Y,16,4,1.0975,-1.3123,6.9684,Mostly higher
+Belt truss,column_force_kN,Column axial force from the earthquake,16,3,12.3287,-4.1034,28.1022,Mostly higher
+Belt truss,members_energy_kJ,Net member work at interval end,16,7,-2.811,-25.5154,6.6307,No clear effect
+Belt truss,use_Beams,"D/C ratio, beams",16,10,-0.8196,-4.8106,4.94,No clear effect
+Belt truss,use_Columns,"D/C ratio, columns",16,13,-2.0891,-8.018,5.2399,Mostly lower
+Belt truss,use_Joints,"D/C ratio, joints",16,11,-2.3758,-16.6008,19.1336,No clear effect
+Belt truss,use_Shear walls,"D/C ratio, shear walls",16,5,5.6365,-4.9954,34.7744,No clear effect
+Belt truss,use_Steel plates,"D/C ratio, steel plates",16,2,1.9642,-2.0397,6.6392,Mostly higher
+Belt truss,use_Coupling beams,"D/C ratio, coupling beams",16,4,9.659,-3.3514,78.8399,Mostly higher
 Cap truss,top_X_mm,Top displacement X,13,13,-4.2807,-6.3341,-2.1534,Lower in every interval
 Cap truss,top_Y_mm,Top displacement Y,13,13,-3.0574,-5.8592,-0.8355,Lower in every interval
 Cap truss,drift_X_percent,Storey drift X,13,6,0.9723,-7.7577,9.3813,No clear effect

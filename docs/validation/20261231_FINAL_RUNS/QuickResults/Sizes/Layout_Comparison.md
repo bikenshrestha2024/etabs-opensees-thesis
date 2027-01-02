@@ -1,6 +1,6 @@
 # M0 to M6: effect of outrigger, belt truss, cap truss and dampers
 
-Preliminary, 59 of 133 short runs are finished. The page renews itself after every run.
+Preliminary, 60 of 133 short runs are finished. The page renews itself after every run.
 
 ## Answer
 
@@ -14,7 +14,7 @@ Preliminary, 59 of 133 short runs are finished. The page renews itself after eve
 - Compared are 6 intervals that are finished in all seven layouts with equal bars: Chi-Chi YX, Chi-Chi XY, Northridge XY, Hector Mine YX, Hector Mine YX part 2, Hector Mine XY.
 - Conventional outrigger truss: lowers most: core moment below the outrigger X (−27.8 %), core moment below the outrigger Y (−21.0 %), top displacement X (−6.5 %), D/C ratio, joints (−6.1 %). It raises most: column axial force from the earthquake (+15.7 %), D/C ratio, coupling beams (+7.2 %), overturning moment at the base Y (+6.5 %), wall shear at the base X (+2.1 %). 8 matched pairs.
 - Damped outrigger: lowers most: net member work at interval end (−7.8 %), core moment below the outrigger X (−5.4 %), core moment below the outrigger Y (−4.4 %), top displacement X (−2.7 %). 8 matched pairs.
-- Belt truss: lowers most: core moment below the outrigger X (−14.7 %), core moment below the outrigger Y (−7.1 %), D/C ratio, columns (−2.0 %), core moment at the base X (−1.8 %). It raises most: column axial force from the earthquake (+13.4 %), D/C ratio, coupling beams (+10.5 %), overturning moment at the base Y (+4.5 %), floor acceleration Y (+2.4 %). 15 matched pairs.
+- Belt truss: lowers most: core moment below the outrigger X (−14.0 %), core moment below the outrigger Y (−6.6 %), top displacement X (−3.0 %), D/C ratio, columns (−2.1 %). It raises most: column axial force from the earthquake (+12.3 %), D/C ratio, coupling beams (+9.7 %), overturning moment at the base Y (+4.1 %), D/C ratio, steel plates (+2.0 %). 16 matched pairs.
 - Cap truss: lowers most: core moment below the outrigger X (−13.2 %), floor acceleration X (−7.4 %), floor acceleration Y (−7.0 %), largest twist of a floor (−6.4 %). It raises most: column axial force from the earthquake (+10.5 %), D/C ratio, columns (+6.0 %), D/C ratio, coupling beams (+6.0 %). 13 matched pairs.
 - Dampers in place of steel braces: lowers most: column axial force from the earthquake (−8.5 %), D/C ratio, coupling beams (−7.9 %), overturning moment at the base Y (−6.5 %), D/C ratio, columns (−4.5 %). It raises most: core moment below the outrigger X (+35.9 %), core moment at the base X (+4.1 %), D/C ratio, beams (+3.3 %). 23 matched pairs.
 - M6 has the lowest movement score. Mean top displacement changes by −8.4 % in X and −4.7 % in Y against M0, with +28.7 % column axial force from the earthquake.
@@ -136,31 +136,31 @@ Mean change in percent. A minus sign means less than M0.
 | Damped outrigger | D/C ratio, shear walls | -0.7 | -3.6 | +0.8 | 4 of 8 | No clear effect |
 | Damped outrigger | D/C ratio, steel plates | -0.8 | -2.6 | +0.8 | 6 of 8 | Mostly lower |
 | Damped outrigger | D/C ratio, coupling beams | -2.4 | -6.4 | +0.6 | 7 of 8 | Mostly lower |
-| Belt truss | Top displacement X | -2.5 | -7.1 | +2.6 | 11 of 15 | No clear effect |
-| Belt truss | Top displacement Y | -0.3 | -3.2 | +3.7 | 8 of 15 | No clear effect |
-| Belt truss | Storey drift X | +1.9 | -4.2 | +8.1 | 4 of 15 | No clear effect |
-| Belt truss | Storey drift Y | +0.1 | -2.6 | +4.2 | 9 of 15 | No clear effect |
-| Belt truss | Base shear X | +1.8 | -1.6 | +7.7 | 6 of 15 | No clear effect |
-| Belt truss | Base shear Y | +1.2 | -1.4 | +6.6 | 5 of 15 | No clear effect |
-| Belt truss | Overturning moment at the base X | +2.0 | -2.2 | +7.2 | 5 of 15 | No clear effect |
-| Belt truss | Overturning moment at the base Y | +4.5 | +0.4 | +9.1 | 0 of 15 | Higher in every interval |
-| Belt truss | Floor acceleration X | +0.8 | -4.4 | +7.5 | 7 of 15 | No clear effect |
-| Belt truss | Floor acceleration Y | +2.4 | -0.4 | +5.3 | 2 of 15 | Mostly higher |
-| Belt truss | Largest twist of a floor | -3.2 | -15.6 | +15.8 | 10 of 15 | No clear effect |
-| Belt truss | Core moment below the outrigger X | -14.7 | -32.4 | -6.0 | 15 of 15 | Lower in every interval |
-| Belt truss | Core moment below the outrigger Y | -7.1 | -35.9 | +17.8 | 12 of 15 | Mostly lower |
-| Belt truss | Core moment at the base X | -1.8 | -4.1 | +1.9 | 13 of 15 | Mostly lower |
-| Belt truss | Core moment at the base Y | +1.7 | -2.5 | +6.4 | 5 of 15 | No clear effect |
-| Belt truss | Wall shear at the base X | +1.8 | -1.5 | +6.9 | 6 of 15 | No clear effect |
-| Belt truss | Wall shear at the base Y | +1.2 | -1.3 | +7.0 | 4 of 15 | No clear effect |
-| Belt truss | Column axial force from the earthquake | +13.4 | -2.3 | +28.1 | 2 of 15 | Mostly higher |
-| Belt truss | Net member work at interval end | -2.6 | -25.5 | +6.6 | 6 of 15 | No clear effect |
-| Belt truss | D/C ratio, beams | -0.9 | -4.8 | +4.9 | 10 of 15 | No clear effect |
-| Belt truss | D/C ratio, columns | -2.0 | -8.0 | +5.2 | 12 of 15 | Mostly lower |
-| Belt truss | D/C ratio, joints | -2.3 | -16.6 | +19.1 | 10 of 15 | No clear effect |
-| Belt truss | D/C ratio, shear walls | +5.9 | -5.0 | +34.8 | 5 of 15 | No clear effect |
-| Belt truss | D/C ratio, steel plates | +2.1 | -2.0 | +6.6 | 2 of 15 | Mostly higher |
-| Belt truss | D/C ratio, coupling beams | +10.5 | -3.1 | +78.8 | 3 of 15 | Mostly higher |
+| Belt truss | Top displacement X | -3.0 | -10.2 | +2.6 | 12 of 16 | Mostly lower |
+| Belt truss | Top displacement Y | -0.6 | -4.4 | +3.7 | 9 of 16 | No clear effect |
+| Belt truss | Storey drift X | +1.4 | -5.9 | +8.1 | 5 of 16 | No clear effect |
+| Belt truss | Storey drift Y | -0.1 | -2.9 | +4.2 | 10 of 16 | No clear effect |
+| Belt truss | Base shear X | +2.0 | -1.6 | +7.7 | 6 of 16 | No clear effect |
+| Belt truss | Base shear Y | +1.2 | -1.4 | +6.6 | 5 of 16 | No clear effect |
+| Belt truss | Overturning moment at the base X | +1.5 | -5.5 | +7.2 | 6 of 16 | No clear effect |
+| Belt truss | Overturning moment at the base Y | +4.1 | -1.8 | +9.1 | 1 of 16 | Mostly higher |
+| Belt truss | Floor acceleration X | +0.7 | -4.4 | +7.5 | 8 of 16 | No clear effect |
+| Belt truss | Floor acceleration Y | +1.8 | -7.1 | +5.3 | 3 of 16 | Mostly higher |
+| Belt truss | Largest twist of a floor | -3.0 | -15.6 | +15.8 | 11 of 16 | No clear effect |
+| Belt truss | Core moment below the outrigger X | -14.0 | -32.4 | -2.7 | 16 of 16 | Lower in every interval |
+| Belt truss | Core moment below the outrigger Y | -6.6 | -35.9 | +17.8 | 12 of 16 | Mostly lower |
+| Belt truss | Core moment at the base X | -2.0 | -4.5 | +1.9 | 14 of 16 | Mostly lower |
+| Belt truss | Core moment at the base Y | +1.3 | -4.0 | +6.4 | 6 of 16 | No clear effect |
+| Belt truss | Wall shear at the base X | +2.0 | -1.5 | +6.9 | 6 of 16 | No clear effect |
+| Belt truss | Wall shear at the base Y | +1.1 | -1.3 | +7.0 | 4 of 16 | Mostly higher |
+| Belt truss | Column axial force from the earthquake | +12.3 | -4.1 | +28.1 | 3 of 16 | Mostly higher |
+| Belt truss | Net member work at interval end | -2.8 | -25.5 | +6.6 | 7 of 16 | No clear effect |
+| Belt truss | D/C ratio, beams | -0.8 | -4.8 | +4.9 | 10 of 16 | No clear effect |
+| Belt truss | D/C ratio, columns | -2.1 | -8.0 | +5.2 | 13 of 16 | Mostly lower |
+| Belt truss | D/C ratio, joints | -2.4 | -16.6 | +19.1 | 11 of 16 | No clear effect |
+| Belt truss | D/C ratio, shear walls | +5.6 | -5.0 | +34.8 | 5 of 16 | No clear effect |
+| Belt truss | D/C ratio, steel plates | +2.0 | -2.0 | +6.6 | 2 of 16 | Mostly higher |
+| Belt truss | D/C ratio, coupling beams | +9.7 | -3.4 | +78.8 | 4 of 16 | Mostly higher |
 | Cap truss | Top displacement X | -4.3 | -6.3 | -2.2 | 13 of 13 | Lower in every interval |
 | Cap truss | Top displacement Y | -3.1 | -5.9 | -0.8 | 13 of 13 | Lower in every interval |
 | Cap truss | Storey drift X | +1.0 | -7.8 | +9.4 | 6 of 13 | No clear effect |
@@ -270,7 +270,7 @@ Linear runs omit damper force and retain host weight. Small differences between 
 
 ## Independent checks
 
-6 common windows from 3 earthquakes. 1,430 project checks include 96 later than the 55-window replay. The replay below checks 70 of these later actions and a separate 24-action proof. Full-record review remains open.
+6 common windows from 3 earthquakes. 1,454 project checks include 120 later than the 55-window replay. Later rows use published summaries. Interaction surfaces and full-record qualification remain open.
 
 Read each row from reference to target. Negative changes mean lower peaks. Use the larger X or Y peak per window, then average the paired percentage changes. Floor twist is the largest absolute rotation.
 M0 retains the plated core and frame. M1, M3 and M5 use braces. M2, M4 and M6 substitute 20, 20 and 40 devices at matching positions. M4 retains 36 braces and M6 retains 72.
@@ -278,49 +278,17 @@ Equal earthquake weights average the windows within each event first. The scores
 Morales-Beltrán et al., Tables 8–10, report lower normalized drift (1.62 to 1.46) and higher normalized base shear (0.69 to 0.70) under severe shaking with double damped outriggers. Their 60-storey model supplies a qualitative comparison.
 The 17WCEE hybrid experiment also changed the support stiffness. Separate device qualification, support deformation and connection verification are required for this building.
 The three plain cover crossings are M1 beams 287, 641 and 321. The largest is beam 321 at storey 13. The confined core has a different material limit. Check cover loss and bar restraint.
-Four column cage surfaces were regenerated for the five-case replay. Check the earlier runs separately. Confirm brace fracture, connections, diagonal development and Taylor tests. Verify residual response and P–Δ on full records.
+Obtain the biaxial interaction surfaces, cyclic brace and connection qualification, diagonal development and Taylor unit tests. Verify residual response and P–Δ on full records.
 Project D/C is action specific. Check cover separately from confined core. Plate-only design shear still requires restraint, boundaries and transfer. Check combined stresses and diagonal anchorage before acceptance.
 
 Only 4 of eight events have all parts planned with Paired bars in both orientations for each layout. Landers LCN260 and LCN345 labels differ by 85°. Check instrument axes and preprocessing before treating these components as orthogonal.
 
 ### Damper directions
 
-Of 660 device observations in the audit, 660 show positive force, travel, speed, work and estimated heat. 0 have formal energy sign approval. Qualification remains open.
+Of 640 device observations in the audit, 640 show positive force, travel, speed, work and estimated heat. 0 have formal energy sign approval. Qualification remains open.
 Each level has eight X and twelve Y devices. Both use C = 5,200 kN(s/m)^0.4, exponent 0.4 and K = 362,478 kN/m. Compare heat per device before judging the arrangement.
 The Maxwell model uses piston speed. Using the speed of the entire assembly gives a rigid support estimate. The spring stores energy. The 3,000 kN rating is a capacity screen, not an activation force.
 The M6 roof merits a separate displacement and support review. Use identical durations, bars, reversed components and a fixed layout before changing the coefficient. The observed differences alone do not establish a tuning error.
-
-### Paired proof and action replay
-
-- M5 repeats 6 s with Paired reinforcement. Its estimate of 0.939 used Line forces. The separate 0.943 estimate belongs to M5 YX. Blank values have no matched evidence.
-- M0–M3 are Hector Mine XY part 2 with Line bars. The four cage surfaces use 14 axial loads and four bending directions. M3 has closed and awaits the production table.
-- Net RC exceeded its reference on 35 of 225 piers in the M5 repeat. The project full plate shear ratio was 0.78586. The signed force balance closed at all 1,125 pier peaks. Check actual plate anchorage, restraint and coupling transfer.
-- With the M5 repeat credited once, 59 short parts (31 XY and 28 YX) still lack Paired coverage after all planned jobs. The 118 action peaks and missing parts are in the workbook.
-
-### Northridge XY part 1 by reinforcement
-
-| Layout | Comparison | Line | Estimate | Paired |
-| --- | --- | --- | --- | --- |
-| M5 | Wall 345 MPa | 1.05748 | 0.93900 | 0.96238 |
-| M5 | Wall 379.5 MPa | 0.98215 | — | 0.93174 |
-| M5 | Cover reconstruction | 0.80410 | — | 0.73777 |
-| M5 | Plate N-M-V | 1.21644 | — | 1.19760 |
-| M5 | Tensile transfer | 1.10919 | — | 1.10908 |
-| M1 | Wall 345 MPa | 1.00974 | — | — |
-| M1 | Wall 379.5 MPa | 0.93788 | — | — |
-| M1 | Cover reconstruction | 1.06897 | — | — |
-| M1 | Plate N-M-V | 1.12843 | — | — |
-| M1 | Tensile transfer | 1.09088 | — | — |
-
-### Recalculated D/C for the saved intervals
-
-| Layout | Checks | Project | Wall | Net RC | Plate | Pull | Both signs |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| M5 | 24 | 0.78748 | 0.96238 | 1.57923 | 1.19760 | 1.10908 | 1.21086 |
-| M0 | 22 | 0.60287 | 0.75505 | 1.05179 | 0.63884 | 1.03746 | 1.10952 |
-| M1 | 24 | 0.62910 | 0.75066 | 0.98003 | 0.63347 | 1.03703 | 1.12597 |
-| M2 | 24 | 0.68545 | 0.74317 | 0.99668 | 0.62252 | 1.03382 | 1.11284 |
-| M3 | 24 | 0.63577 | 0.75859 | 1.26085 | 0.65405 | 1.03531 | 1.10888 |
 
 ### Coverage and project screens
 
@@ -329,7 +297,7 @@ The M6 roof merits a separate displacement and support review. Use identical dur
 | M0 | 9 | 10 | 0 | 198 | 0.74739 |
 | M1 | 9 | 10 | 0 | 216 | 0.77100 |
 | M2 | 9 | 10 | 0 | 216 | 0.87665 |
-| M3 | 8 | 11 | 0 | 192 | 0.85349 |
+| M3 | 9 | 10 | 0 | 216 | 0.85349 |
 | M4 | 8 | 11 | 0 | 208 | 0.77164 |
 | M5 | 8 | 11 | 0 | 192 | 0.80019 |
 | M6 | 8 | 11 | 0 | 208 | 0.81612 |
@@ -340,7 +308,7 @@ The M6 roof merits a separate displacement and support review. Use identical dur
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Chi-Chi | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 |
 | Northridge | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 |
-| Hector Mine | 2/2 · 2/2 | 2/2 · 2/2 | 2/2 · 2/2 | 1/2 · 2/2 | 1/2 · 2/2 | 1/2 · 2/2 | 1/2 · 2/2 |
+| Hector Mine | 2/2 · 2/2 | 2/2 · 2/2 | 2/2 · 2/2 | 2/2 · 2/2 | 1/2 · 2/2 | 1/2 · 2/2 | 1/2 · 2/2 |
 | Kobe | 0/2 · 0/1 | 0/2 · 0/1 | 0/2 · 0/1 | 0/2 · 0/1 | 0/2 · 0/1 | 0/2 · 0/1 | 0/2 · 0/1 |
 | Landers | 0/1 · 0/1 | 0/1 · 0/1 | 0/1 · 0/1 | 0/1 · 0/1 | 0/1 · 0/1 | 0/1 · 0/1 | 0/1 · 0/1 |
 | Gorkha | 0/1 · 0/1 | 1/1 · 0/1 | 0/1 · 0/1 | 1/1 · 0/1 | 0/1 · 0/1 | 1/1 · 0/1 | 1/1 · 0/1 |
@@ -392,19 +360,19 @@ The M6 roof merits a separate displacement and support review. Use identical dur
 
 | Action | Peak | Over 1 | Runs | Model | Peak window | Bars |
 | --- | --- | --- | --- | --- | --- | --- |
-| Beams | 0.77100 | 0 | 59 | M1 | Gorkha XY · 1 | Original |
-| Columns | 0.79145 | 0 | 59 | M5 | Northridge YX · 1 | Line bars |
-| Joints | 0.47300 | 0 | 59 | M0 | Chi-Chi XY · 1 | Line bars |
-| Shear walls | 0.85349 | 0 | 59 | M3 | Chi-Chi YX · 1 | Earlier |
-| Steel plates | 0.40705 | 0 | 59 | M0 | Loma Prieta XY · 1 | Original |
-| Coupling beams | 0.40648 | 0 | 59 | M5 | Chi-Chi XY · 1 | Line bars |
-| Braces | 0.38968 | 0 | 41 | M1 | Northridge XY · 1 | Line bars |
+| Beams | 0.77100 | 0 | 60 | M1 | Gorkha XY · 1 | Original |
+| Columns | 0.79145 | 0 | 60 | M5 | Northridge YX · 1 | Line bars |
+| Joints | 0.47300 | 0 | 60 | M0 | Chi-Chi XY · 1 | Line bars |
+| Shear walls | 0.85349 | 0 | 60 | M3 | Chi-Chi YX · 1 | Earlier |
+| Steel plates | 0.40705 | 0 | 60 | M0 | Loma Prieta XY · 1 | Original |
+| Coupling beams | 0.40648 | 0 | 60 | M5 | Chi-Chi XY · 1 | Line bars |
+| Braces | 0.38968 | 0 | 42 | M1 | Northridge XY · 1 | Line bars |
 | Dampers | 0.87665 | 0 | 25 | M2 | Kocaeli XY · 1 | Original |
-| Storeys | 0.45102 | 0 | 59 | M0 | Northridge XY · 1 | Line bars |
-| Wall N-M | 1.05748 | 5 | 59 | M5 | Northridge XY · 1 | Line bars |
-| Plate N-M-V | 1.21644 | 16 | 59 | M5 | Northridge XY · 1 | Line bars |
-| Tension transfer | 1.16780 | 52 | 59 | M5 | Northridge YX · 1 | Line bars |
-| Both signs | 1.31178 | 52 | 59 | M3 | Chi-Chi YX · 1 | Earlier |
+| Storeys | 0.45102 | 0 | 60 | M0 | Northridge XY · 1 | Line bars |
+| Wall N-M | 1.05748 | 5 | 60 | M5 | Northridge XY · 1 | Line bars |
+| Plate N-M-V | 1.21644 | 16 | 60 | M5 | Northridge XY · 1 | Line bars |
+| Tension transfer | 1.16780 | 53 | 60 | M5 | Northridge YX · 1 | Line bars |
+| Both signs | 1.31178 | 53 | 60 | M3 | Chi-Chi YX · 1 | Earlier |
 
 ### Frozen audit of 55 windows plus M6 Hector Mine YX part 1
 

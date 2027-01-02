@@ -1,6 +1,6 @@
 # Results for the final sizes, M0 to M6
 
-**59 of 133 short runs are finished. Project D/C inside the stated limits in 59 short intervals. Design acceptance remains open. Review references separately. A ratio of 1.00 is the limit.**
+**60 of 133 short runs are finished. Project D/C inside the stated limits in 60 short intervals. Design acceptance remains open. Review references separately. A ratio of 1.00 is the limit.**
 
 ## Sizes and D/C ratios
 
@@ -79,6 +79,7 @@
 | M0 | Hector Mine | XY | 2 | latest | 6.0 | 336 | 446 | 0.41 | 0.54 | 52,457 | 46,865 | 0.60 | Shear walls: residual shear in RC and jamb links over the RC reference |
 | M1 | Hector Mine | XY | 2 | latest | 6.0 | 281 | 398 | 0.39 | 0.50 | 54,068 | 46,048 | 0.63 | Shear walls: residual shear in RC and jamb links over the RC reference |
 | M2 | Hector Mine | XY | 2 | latest | 6.0 | 318 | 419 | 0.39 | 0.51 | 52,441 | 46,399 | 0.69 | Dampers: force over the rating, with margins |
+| M3 | Hector Mine | XY | 2 | latest | 6.0 | 252 | 380 | 0.36 | 0.48 | 57,138 | 46,753 | 0.64 | Shear walls: residual shear in RC and jamb links over the RC reference |
 
 ## Gravity, ESM and MRSM together
 
@@ -105,8 +106,8 @@ Whole wall section: axial force and bending of one moment on concrete, confined 
 
 | Comparison | Highest | Plate at 379.5 MPa | Run | Storey, member | Runs above 1 | Earlier comparison | Its highest | Decided by |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Whole wall section, concrete, bars and plate together | 1.06 | 0.98 | M5 Northridge XY part 1 | 1, X12_Z0-2.5_X16-18 | 5 of 59 | Plate alone | 1.22 | Strain of the steel plate |
-| Coupling beam diagonals, only tension adds to the shear | 1.17 | — | M5 Northridge YX part 1 | 1, 722 | 52 of 59 | Compression counted like tension | 1.31 | Rotation |
+| Whole wall section, concrete, bars and plate together | 1.06 | 0.98 | M5 Northridge XY part 1 | 1, X12_Z0-2.5_X16-18 | 5 of 60 | Plate alone | 1.22 | Strain of the steel plate |
+| Coupling beam diagonals, only tension adds to the shear | 1.17 | — | M5 Northridge YX part 1 | 1, 722 | 53 of 60 | Compression counted like tension | 1.31 | Rotation |
 
 ## Comparisons above 1 and what decides
 
@@ -126,7 +127,7 @@ Highest values of 2 January 2027. Project checks and independent references answ
 - Coupling beam, shear with pull. Shear and axial pull at one moment over the strength of the diagonals in tension. Hinge rotation measures deformation. Axial transfer, diagonal development, compression and cyclic degradation require separate evidence.
 - Concrete cover of a beam. Compression strain outside the stirrups over the strain at which the model drops the cover. Bending of a beam is judged by deformation. The cover can spall, and the confined core inside the stirrups must stay below its own limit.
 
-## Members in the 59 finished runs
+## Members in the 60 finished runs
 
 **No listed governing ratio exceeds 1. Review the supplementary comparisons and missing evidence separately.**
 
