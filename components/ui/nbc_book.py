@@ -7,6 +7,7 @@ import json
 import math
 from pathlib import Path
 
+from components.nbc105.constants import NBC105_TABLE_5_1_SEISMIC_WEIGHT_FACTORS as SHARE
 from components.ui import size_results as sizes
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -243,7 +244,7 @@ def _reconcile(t):
     floors = t["Seismic weights"]
     if len(floors) != 25 or {r["Storey"] for r in floors} != set(range(1, 26)):
         raise ValueError("Missing or repeated active floor")
-    weight = sum(r["Dead (kN)"] + .3 * r["Other live (kN)"] + .6 * r["Storage (kN)"] for r in floors)
+    weight = sum(r["Dead (kN)"] + SHARE["other_live"] * r["Other live (kN)"] + SHARE["storage_live"] * r["Storage (kN)"] for r in floors)
     audit, systems = [], []
     for f in t["ESM factors"]:
         state, axis = f["State"], f["Axis"]

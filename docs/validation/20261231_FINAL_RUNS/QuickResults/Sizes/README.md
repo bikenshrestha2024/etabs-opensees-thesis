@@ -1,6 +1,6 @@
 # Results for the final sizes, M0 to M6
 
-**46 of 133 short runs are finished. All 46 intervals pass the project checks. Each governing ratio is inside its limit. Review references separately. A ratio of 1.00 is the limit.**
+**46 of 133 short runs are finished. Project D/C inside the stated limits in 46 short intervals. Design acceptance remains open. Review references separately. A ratio of 1.00 is the limit.**
 
 ## Sizes and D/C ratios
 
@@ -86,6 +86,15 @@
 | M6 | ULS | 2.33 | 30,468 | 28,597 | 2.5 | 0.67 | 1.15 | 523 | 818 | 0.54 | 0.69 | 413 | 531 | 0.98 | 0.58 | 0.90 | 0.90 | 0.91 | 0.71 | 0.46 |
 | M6 | SLS | 2.01 | 29,077 | 23,355 | 0.6 | 0.13 | 0.20 | 102 | 142 | 0.11 | 0.14 | 82 | 107 | — | — | — | — | — | — | 0.33 |
 
+## Whole sections at the real strength
+
+Whole wall section takes the concrete, the bars and the steel plate of a pier together, with the axial force and bending of the same moment. The wall ends are confined, bars have 550 MPa and the plate 1.1 Fy. Strain at the edge is 0.003 (ACI 318-25 §22.2.2, pp. 439–440). The plate alone carries only its own part of the forces. In a coupling beam tension loads the diagonals and compression does not. A coupling beam at 1 yields as planned. The tension beside it is not in the hinge of the model, so its shear would be lower by that share. The comparisons are for information. The strain of the plate and the rotation of the beam decide.
+
+| Comparison | Highest | Run | Storey, member | Runs above 1 | Earlier comparison | Its highest | Decided by |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Whole wall section, concrete, bars and plate together | 0.98 | M5 Northridge XY part 1 | 1, X12_Z0-2.5_X16-18 | 0 of 46 | Plate alone | 1.22 | Strain of the steel plate |
+| Coupling beam diagonals, only tension adds to the shear | 1.17 | M5 Northridge YX part 1 | 1, 722 | 41 of 46 | Compression counted like tension | 1.31 | Rotation |
+
 ## Members in the 46 finished runs
 
 **No listed governing ratio exceeds 1. Review the supplementary comparisons and missing evidence separately.**
@@ -138,4 +147,4 @@
 - Compare layouts only for the same motion, direction, interval and beam bars.
 - Keep means retain the trial size under the governing checks. Supplementary comparisons, detailing and full records remain open.
 
-Tables: [Sizes](Sizes.csv), [Response](Response.csv), [Checks](Checks.csv), [Results](Results.csv), [Linear](Linear.csv), [Methods](Methods.csv) (gravity, ESM and MRSM apart), [Dampers](Dampers.csv). Written by `size_report.py`.
+Tables: [Sizes](Sizes.csv), [Response](Response.csv), [Checks](Checks.csv), [Results](Results.csv), [Linear](Linear.csv), [Methods](Methods.csv) (gravity, ESM and MRSM apart), [Dampers](Dampers.csv), [Sections](Sections.csv) (whole wall section and coupling beam diagonals). Written by `size_report.py`.

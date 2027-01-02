@@ -27,7 +27,7 @@ AUDITS = ROOT / "docs/validation/20261231_MEMBER_DETAILS/Tables"
 REPORT = ROOT / "REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/FINAL_RUNS/EARTHQUAKE_SETS"
 NAME = "Size_Results_M0-M6"
 TABLES = "Sizes", "Response", "Checks", "Linear"
-MORE = "Methods", "Dampers"                                                   # older results do not have these two
+MORE = "Methods", "Dampers", "Sections"                                                   # older results do not have these three
 LAYOUTS = tuple(f"M{k}" for k in range(7))
 RUNS = 133                                                                    # 7 earlier runs and the 126 of the queue
 VIEWS = ("Sizes and D/C ratios", "NLTHA: drift, displacement, base shear", "NLTHA: D/C ratio by layout", "Gravity, ESM and MRSM together", "NLTHA only", "Gravity only", "ESM only", "MRSM only")
@@ -61,6 +61,10 @@ FAMILY_CHECKS = {
     "Steel braces": {"brace_shortening", "brace_extension"},
     "Dampers": {"damper_force", "damper_stroke"},
     "Storeys": {"drift"},
+}
+SECTIONS = {                                                                   # real_sections.py: two comparisons with all forces of the same moment
+    "wall_section": ("Whole wall section, concrete, bars and plate together", "Plate alone", "plate_use", "plate_strain"),
+    "coupling_signed": ("Coupling beam diagonals, only tension adds to the shear", "Compression counted like tension", "coupling_shear", "coupling_turn"),
 }
 SHEET = 7.4, 7.2                                                               # inches of a drawing
 X, Y, INK, MUTED, RED = "#257de0", "#f47230", "#1d3a46", "#6b7f89", "#c92a2a"
@@ -109,6 +113,17 @@ def read(place):
     """All tables of one folder by name. [REF docs/source/components/ui/size_results.py.md]"""
     tables = {name: _rows(Path(place) / f"{name}.csv") for name in TABLES}
     return tables | {name: _rows(next((p for p in (Path(place) / f"{name}.csv", FOLDER / f"{name}.csv") if p.is_file()), place)) for name in MORE}
+
+
+def sections(data):
+    """The highest whole-section comparison of all runs beside the earlier one. [REF docs/source/components/ui/size_results.py.md]"""
+    for check, (title, earlier, key, decides) in SECTIONS.items():
+        rows = [r for r in data.get("Sections", ()) if r["check"] == check]
+        if rows:
+            top = max(rows, key=lambda r: float(r["use"]))
+            yield dict(check=check, title=title, earlier=earlier, key=key, decided_by=PLAIN[decides], runs=len(rows), use=float(top["use"]), run=top["run"],
+                       storey=top["storey"], place=top["place"], beside=max(float(r["beside"]) for r in rows),
+                       above=sum(float(r["use"]) > 1 for r in rows), above_beside=sum(float(r["beside"]) > 1 for r in rows))
 
 
 def case_folder(outputs, run):

@@ -75,7 +75,7 @@ class SoftStoryParity(unittest.TestCase):
 
 
 class DefinitionThresholdProductionAbsence(unittest.TestCase):
-    """No production copy exists for these definition thresholds (audit result)."""
+    """No production copy of these definition thresholds. Only the NBC calculation book shows the frame share, with the limit of clause 1."""
 
     def test_no_production_flexible_diaphragm_or_dual_share_check(self):
         pat = re.compile(r"flexible[ _]diaphragm|dual[ _]share|frame[ _]share", re.I)
@@ -86,7 +86,10 @@ class DefinitionThresholdProductionAbsence(unittest.TestCase):
                     continue
                 if pat.search(path.read_text(encoding="utf-8-sig", errors="ignore")):
                     hits.append(path.relative_to(ROOT).as_posix())
-        self.assertEqual(hits, [])
+        self.assertEqual(sorted(hits), ["components/ui/nbc_book.py", "components/ui/nbc_methods.py"])
+        text = (ROOT / "components/ui/nbc_methods.py").read_text(encoding="utf-8-sig")
+        self.assertIn("import DUAL_SYSTEM_MIN_FRAME_SHARE", text)
+        self.assertIsNone(re.search(r"frame[ _]share\w*\s*[<>]=?\s*[.\d]", text, re.I))
 
 
 if __name__ == "__main__":

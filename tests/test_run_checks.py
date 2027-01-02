@@ -443,3 +443,17 @@ def test_saved_review_button_shows_the_matched_object_and_resets_filters(tmp_pat
         assert not any(r.get("reference") for r in tab.drawn)
     finally:
         book.destroy()
+
+
+def test_a_marked_plate_or_coupling_comparison_shows_the_value_of_the_whole_section(tmp_path, checks_root):
+    book = ttk.Notebook(checks_root)
+    try:
+        tab = run_checks.RunChecks(book, tmp_path, "Published references")
+        tab.open()
+        for key, words in (("plate_use", "Whole wall section"), ("coupling_shear", "Compression does not load the diagonals")):
+            at = next(i for i, r in enumerate(tab.drawn) if r["key"] == key)
+            tab.grid.selection_set(str(at))
+            tab.describe()
+            assert words in tab.source.cget("text")
+    finally:
+        book.destroy()

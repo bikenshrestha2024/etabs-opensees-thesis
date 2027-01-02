@@ -19,6 +19,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 sys.path[:0] = [str(ROOT), str(HERE), str(HERE.parent / "20261230_OUTRIGGER_BEAMS")]
 import check_runs
+import real_sections
 from components.nbc105 import member_details as details
 from components.ui import size_results as shown
 from components.validation import check_sources
@@ -138,6 +139,7 @@ def update(outputs, target=shown.FOLDER):
     dampers = damper_rows(outputs, response, {r["run"]: shown.read(folder)["Dampers"] for folder in (shown.FOLDER, target) for r in shown.read(folder)["Dampers"]})
     if dampers:
         _write(target / "Dampers.csv", dampers)
+    real_sections.update([p.parent for p in (shown.case_folder(outputs, r["run"]) for r in response) if p], target, shown.FOLDER)
     _write(target / "Sizes.csv", decisions(checks, shown.read(target)["Linear"], sizes_now()))
     page(target, checks)
     office(target, shown.REPORT if target == shown.FOLDER else target)
@@ -196,9 +198,26 @@ def page(target, checks):
     for view in (shown.VIEWS[0], shown.VIEWS[1], shown.VIEWS[3]):
         heads, rows = shown.table(data, view)
         text += [f"## {view}", "", line(heads), line(["---"] * len(heads)), *map(line, rows), ""]
+    found = list(shown.sections(data))
+    if found:
+        text += ["## Whole sections at the real strength", "", SECTION_NOTE, "", line(SECTION_HEADS), line(["---"] * len(SECTION_HEADS)), *map(line, section_rows(found)), ""]
     text += [check_runs.page(checks), "## Pictures", "", *(f"![{title}]({path.name})\n" for _, title, path in pictures(target, data)), "## Notes", "", *(f"- {n}" for n in NOTE), "",
-             "Tables: [Sizes](Sizes.csv), [Response](Response.csv), [Checks](Checks.csv), [Results](Results.csv), [Linear](Linear.csv), [Methods](Methods.csv) (gravity, ESM and MRSM apart), [Dampers](Dampers.csv). Written by `size_report.py`.", ""]
+             "Tables: [Sizes](Sizes.csv), [Response](Response.csv), [Checks](Checks.csv), [Results](Results.csv), [Linear](Linear.csv), [Methods](Methods.csv) (gravity, ESM and MRSM apart), [Dampers](Dampers.csv), [Sections](Sections.csv) (whole wall section and coupling beam diagonals). Written by `size_report.py`.", ""]
     (target / "README.md").write_text("\n".join(text), encoding="utf-8", newline="\n")
+
+
+SECTION_NOTE = ("Whole wall section takes the concrete, the bars and the steel plate of a pier together, with the axial force and bending of the same moment. "
+                "The wall ends are confined, bars have 550 MPa and the plate 1.1 Fy. Strain at the edge is 0.003 (ACI 318-25 §22.2.2, pp. 439–440). "
+                "The plate alone carries only its own part of the forces. In a coupling beam tension loads the diagonals and compression does not. "
+                "A coupling beam at 1 yields as planned. The tension beside it is not in the hinge of the model, so its shear would be lower by that share. "
+                "The comparisons are for information. The strain of the plate and the rotation of the beam decide.")
+SECTION_HEADS = "Comparison", "Highest", "Run", "Storey, member", "Runs above 1", "Earlier comparison", "Its highest", "Decided by"
+
+
+def section_rows(found):
+    """The lines of the small table in the page and in Word."""
+    return [(r["title"], f"{r['use']:.2f}", r["run"].removeprefix("OutriggerBeamsT3_").replace("_ULS_", " part ").replace("_", " "), f"{r['storey']}, {r['place'].split('@')[0]}",
+             f"{r['above']} of {r['runs']}", r["earlier"], f"{r['beside']:.2f}", r["decided_by"]) for r in found]
 
 
 DAMPER_NOTE = ("Trial ratings per device are 3,000 kN and ±125 mm. Each peak includes the project margins. "
@@ -286,6 +305,12 @@ def tables(data):
              C("stroke_mm", "Recorded stroke (mm)", "0.0"), C("design_stroke_mm", "Design stroke (mm)", "0.0"), C("rated_stroke_mm", "Rated stroke (mm)", "0"), C("stroke_use", "Stroke D/C", "0.00"),
              C("speed_m_s", "Speed (m/s)", "0.000"), C("energy_kJ", "Energy (kJ)", n), C("energy_share_percent", "Share of input (%)", "0.0")), clean(data["Dampers"]),
             "Two separate limits. Force: recorded force × 1.277 against 3,000 kN. Stroke: 1.3 × recorded stroke + 10 mm against 125 mm. The 1.3 comes from ASCE 7-22 §18.2.4.6, p. 207. The rating is a project assumption until a maker confirms it.")
+    if data.get("Sections"):
+        titles = {k: v[0] for k, v in shown.SECTIONS.items()}
+        by_name["Whole sections"] = Table("Whole sections", "Whole wall section and coupling beam diagonals at the real strength",
+            (C("layout", "Layout", t), C("event", "Earthquake", t), C("direction", "Way", t), C("part", "Part", t), C("title", "Comparison", t), C("use", "Ratio", "0.000"), C("beside", "Earlier comparison", "0.000"),
+             C("storey", "Storey", t), C("place", "Member", t), C("time_s", "Time in the interval (s)", "0.00"), C("N_kN", "Axial force (kN)", n), C("V_kN", "Shear (kN)", n), C("M_kNm", "Bending (kN·m)", n)),
+            clean([dict(r, title=titles[r["check"]]) for r in data["Sections"]]), SECTION_NOTE + " Axial force: compression is positive in walls, tension is positive in coupling beams.")
     peaks = list(damper_peaks(data))
     if peaks:
         by_name["Damper peaks"] = Table("Damper peaks", "Peak damper ratios by layout and bar schedule",
@@ -834,6 +859,10 @@ def office(source, target):
             [(r["member"], *(show(r[k], ".5f") for k in ("Gravity", "ESM", "MRSM", "NLTHA")),
               r["where"], f"{r['status']} · {r['coverage']}") for r in made["By method"].rows],
             (1.45, .85, .85, .85, .85, 1.5, 1.65), (0, 5, 6))
+    if data.get("Sections"):
+        w.heading("Whole sections at the real strength")
+        w.text(SECTION_NOTE)
+        w.table("Whole wall section and coupling beam diagonals, highest of all runs", SECTION_HEADS, section_rows(shown.sections(data)), (1.6, .6, 1.2, 1.1, .65, 1.1, .6, .9), (0, 2, 3, 5, 7))
     w.heading("Drift, top displacement and base shear")
     rows = [(f"{r[0]} {r[1]} {r[2]}" + (f" part {r[3]}" if r[3] != "1" else "") + f" · {r[4]}", *r[5:12]) for r in shown.table(data, shown.VIEWS[1])[1]]
     w.table("Finished runs. The drift limit is 2.5 %", ("Run", "Top X (mm)", "Top Y (mm)", "Drift X (%)", "Drift Y (%)", "Shear X (kN)", "Shear Y (kN)", "Highest D/C"), rows, (2.2, .8, .8, .8, .8, .9, .9, .8), (0,))

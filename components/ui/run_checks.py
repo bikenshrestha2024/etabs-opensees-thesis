@@ -279,6 +279,17 @@ def reference_summary(refs):
                    storey=top["Storey"] if top else "—", element=top["Element"] if top else "—")
 
 
+def section_text(rows, row):
+    """What the whole section gives in the run of a marked plate or coupling beam comparison. [REF docs/source/components/ui/run_checks.py.md]"""
+    found = next((r for r in rows if r["run"] == row["run"] and size_results.SECTIONS[r["check"]][2] == row["key"]), None)
+    if not found:
+        return ""
+    value = f"{float(found['use']):.2f} at storey {found['storey']}, {found['place'].split('@')[0]}"
+    if row["key"] == "plate_use":
+        return f"\nWhole wall section with concrete and bars at its real strength: highest {value}. The plate alone carries only its own part of the forces."
+    return f"\nCompression does not load the diagonals. With tension alone the highest value is {value}. At 1 the beam yields as planned, and its rotation decides."
+
+
 def explain(name, found):
     """What the group "Interaction and joints" means, in plain words and with its highest values. [REF docs/source/components/ui/run_checks.py.md]"""
     if name == STRENGTH:
@@ -377,6 +388,7 @@ class RunChecks:
             self.total = len(data["Response"])
             self.rows = sorted(rows(data) + _references(data, published), key=lambda r: -r["use"])
             self.columns = {c["run"]: c for c in column_evidence(data)}
+            self.sections = data.get("Sections", ())
             self.seen = stamp
             self.fill()
 
@@ -453,9 +465,9 @@ class RunChecks:
             v = row["review"]
             self.source.configure(text=f"{row['Check']} · {row['Element']} at S{row['Storey']} · {row['D/C']} · "
                                        f"record {row['start'] + float(v['time_s']):.5f} s\n"
-                                       f"{v['evidence']} {v['action']}\n{v['source']}")
+                                       f"{v['evidence']} {v['action']}\n{v['source']}" + section_text(self.sections, row))
         elif row and row.get("reference"):
-            self.source.configure(text="Reference comparison only. " + (row["Code or source"] or "Basis missing") + f"\nDecided by: {row.get('Decided by', 'Not checked')}.")
+            self.source.configure(text="Reference comparison only. " + (row["Code or source"] or "Basis missing") + f"\nDecided by: {row.get('Decided by', 'Not checked')}." + section_text(self.sections, row))
         else:
             basis = PATHS[row["key"]][2] + "\n" if row and row["key"] in PATHS else ""
             self.source.configure(text=basis + (check_sources.text(row["key"]) if row and row["key"] in check_sources.SOURCES else ""))

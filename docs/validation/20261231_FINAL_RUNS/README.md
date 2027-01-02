@@ -117,6 +117,19 @@ The column limit of IS 13920 holds where it applies. Read from the saved design 
 
 The load path still has to be designed: the connections and the beams beside a brace for its full force (8,571 kN in tension and 8,321 kN in compression in M1 Northridge XY), and the studs and the anchorage of the plate. The form and the combined Excel and Word reports show the deciding check beside every comparison.
 
+### Codex's member table of 2 January and two corrected comparisons
+
+All nine project values of that table (beam 0.77100, column 0.79145, wall 0.85349, plate 0.40705, coupling beam 0.40648, brace 0.38968, damper 0.87665, damper stroke 0.36853 and drift 0.45102) are the same in [Checks.csv](QuickResults/Sizes/Checks.csv). Four of its further values are above 1. [real_sections.py](real_sections.py) repeats two of them for all 46 runs with the saved forces of the same moment and writes [Sections.csv](QuickResults/Sizes/Sections.csv) after every run.
+
+| Value above 1 | What it compares | Checked again | What decides |
+| --- | --- | --- | --- |
+| Plate 1.22 | The plate alone with its own part of the forces | Whole wall section with concrete, confined ends, bars and plate: **0.98**, below 1 in all 46 runs. The pier still comes close to its strength at the foot of storey 1 in Northridge. | Plate strain 0.41 |
+| Coupling beam 1.31 | Shear, bending and axial force, with compression counted like tension | Compression does not load the diagonals. With tension alone **1.17**. Shear by itself reaches 1.00, as planned for a beam that yields. | Rotation 0.41 |
+| Wall shear 1.70 | 0.8 × 0.62 √fck of NBC 105:2025 Annex A §5.2, p. 77, a design limit, on the concrete without the plate | 0.76 with the real strength (Codex) | Shear of the pier 0.85 |
+| Beam cover 1.07 | Crushing of the 25 mm outside the stirrups at 0.006, one place in M1 | The concrete inside the stirrups of the same beam is at 0.44 (Codex) | Shear and twist of the beams 0.77 |
+
+The tension in the coupling beams stays open. The hinge of the model has no axial force in its strength, so up to 1,764 kN of tension would lower the shear of a yielding beam by about 16 % at that moment. The largest tension of all runs is 2,116 kN. The straight bars (8 Ø20 and 18 Ø12, 4,549 mm², 2,502 kN at 550 MPa) could carry it, but they end 150 mm inside the wall and get no credit. Your supervisor should confirm whether they are anchored or the slab bars take this tension. The calculation of Codex in [study55.py](../20270102_FORM46/study55.py) keeps its own definition, and its value stands beside the new one.
+
 ## Order
 
 126 runs, 802 s of shaking. YX runs first and XY follows, each with M0 to M6. Then the next earthquake starts, so both directions of an earthquake are complete early.

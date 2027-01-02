@@ -17,6 +17,7 @@ from components.nbc105 import clause_05_dynamic_characteristics as dynamic
 from components.nbc105 import clause_06_equivalent_static as static
 from components.nbc105 import clause_07_modal_response_spectrum as modal
 from components.nbc105.clause_01_scope_definitions import DUAL_SYSTEM_MIN_FRAME_SHARE
+from components.nbc105.constants import NBC105_3_6_1_COMBINATIONS
 
 CASES = Path(__file__).resolve().parents[3] / "outputs" / "OutriggerBeams" / "T3" / "Cases"
 _ECC = {"E0": 0, "Eplus": 1, "Eminus": -1}
@@ -110,7 +111,8 @@ def _gravity(root, results, identity):
     add("Full gravity", "D + L", 1., 1., 1., summary["applied_downward_load_kN"],
         summary["total_vertical_reaction_kN"])
     uls = _one(root, "03_ESM/RUNS/LINEAR_FOUNDATION_ULS/ULS_GRAVITY/*/02_RESULTS/ULS_GRAVITY.csv")
-    add("NBC §3.6", "1.2D + 1.5L", 1.2, 1.5, 1.5, 1.2 * dead + 1.5 * (live + roof),
+    gravity = NBC105_3_6_1_COMBINATIONS["gravity"]
+    add("NBC §3.6", "1.2D + 1.5L", gravity["DL"], gravity["LL"], gravity["LL"], gravity["DL"] * dead + gravity["LL"] * (live + roof),
         float(_reactions(uls)["Fz_kN"]))
     for state in ("ULS", "SLS"):
         profile = _read(root / f"Gravity_Profile_{state}_SEISMIC_SOURCE_V142.json")

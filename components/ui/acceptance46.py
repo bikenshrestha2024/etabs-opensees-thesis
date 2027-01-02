@@ -86,11 +86,17 @@ def _braces(r):
                "Connections":"Open · qualify gusset, receiver, pin rotation, fracture and capacity-design force"}
 
 
+def _cover_strain():
+    """Strain at which plain cover is lost, from the material cards of the runs. [REF docs/source/components/ui/acceptance46.py.md]"""
+    from components.nbc105.member_strengths import _cover_lost
+    return abs(_cover_lost())
+
+
 def _frames(r):
     for a in r["frames"]:
         yield {"Family":a["kind"], "Locations":a["count"], "Core index":a["core"][0],
                "Core location":a["core"][1], "Steel yield index":a["bars"][0], "Bar location":a["bars"][1],
-               "Above first yield":a["yielded"], "Cover D/C":a["strain"]/.006 if a["strain"] is not None else None,
+               "Above first yield":a["yielded"], "Cover D/C":a["strain"]/_cover_strain() if a["strain"] is not None else None,
                "Cover member":a["member"], "Cover crossings":a["lost"], "Cover strain":a["strain"],
                "Recorder rotation (rad)":a["rotation"][0], "Rotation location":a["rotation"][1],
                  "Review":"Combined wall index. Native strains separates each material region." if a["kind"]=="WALL" else
@@ -208,7 +214,7 @@ def tables():
                   "RC and links D/C":float(checks["wall_concrete_share"]["use"]),
                   "Plate strain D/C":float(checks["plate_strain"]["use"]),
                   "Hinge rotation D/C":float(checks["coupling_turn"]["use"]),
-                  "Cover D/C":max(a["strain"]/.006 for a in r["frames"] if a["strain"] is not None) if r else None,
+                  "Cover D/C":max(a["strain"]/_cover_strain() for a in r["frames"] if a["strain"] is not None) if r else None,
                   "Full records":"Open","Basis":"Current sizes retained. Check load paths in Independent review."}
         add("Decision",key,status)
         if not r:

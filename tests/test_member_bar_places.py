@@ -203,9 +203,9 @@ def test_the_section_shows_the_beam_and_the_column_cut():
 def test_the_table_names_the_level_and_the_earlier_bars():
     rows = {(g, i): v for g, i, v in details.rows(pick("612"))}
     assert rows["Bars", "Level"] == "straight, top 40 and bottom 32 mm inside, under the crossing beam"
-    assert rows["Bars", "In runs before 1 January 2027"] == "earlier bars, top 4Ø40, bottom 3Ø40"
+    assert rows["Bars", "Earlier schedule"] == "earlier bars, top 4Ø40, bottom 3Ø40"
     assert "every main bar sits on a leg" in rows["Hoops", "Height"] and ("Bars", "Small bars") not in rows
-    assert {(g, i): v for g, i, v in details.rows(pick("515"))}["Bars", "In runs before 1 January 2027"] == "earlier bars, top 17Ø16, bottom 17Ø16"
+    assert {(g, i): v for g, i, v in details.rows(pick("515"))}["Bars", "Earlier schedule"] == "earlier bars, top 17Ø16, bottom 17Ø16"
 
 
 def test_bars_run_through_the_grid_line():

@@ -1,0 +1,93 @@
+run,layout,event,direction,part,check,use,beside,storey,place,time_s,N_kN,V_kN,M_kNm
+OutriggerBeamsT3_M0_Loma-Prieta_XY_ULS_1,M0,Loma Prieta,XY,1,coupling_signed,1.11808,1.26462,1,351,4.16,1518.5,5054.7,-42.8
+OutriggerBeamsT3_M0_Loma-Prieta_XY_ULS_1,M0,Loma Prieta,XY,1,wall_section,0.90433,0.996,1,X12_Z0-2.5_X16-18@0,4.12,61295.8,-4469.8,16337.3
+OutriggerBeamsT3_M1_Gorkha_XY_ULS_1,M1,Gorkha,XY,1,coupling_signed,1.16772,1.17056,6,469,5.3,1676.1,-5185.3,-96.9
+OutriggerBeamsT3_M1_Gorkha_XY_ULS_1,M1,Gorkha,XY,1,wall_section,0.84477,0.86914,1,X6_Z0-2.5_X6-8@0,5.14,64493.2,2798.8,-9515.3
+OutriggerBeamsT3_M2_Kocaeli_XY_ULS_1,M2,Kocaeli,XY,1,coupling_signed,1.10289,1.16102,1,351,2.36,1092.8,5185.3,-29.7
+OutriggerBeamsT3_M2_Kocaeli_XY_ULS_1,M2,Kocaeli,XY,1,wall_section,0.90656,1.0722,1,X6_Z0-2.5_X6-8@0,2.22,-38096.1,-2807.0,9075.9
+OutriggerBeamsT3_M3_Gorkha_XY_ULS_1,M3,Gorkha,XY,1,coupling_signed,1.16204,1.16855,6,469,5.26,1617.0,-5185.3,-94.8
+OutriggerBeamsT3_M3_Gorkha_XY_ULS_1,M3,Gorkha,XY,1,wall_section,0.86693,0.93534,1,X6_Z0-2.5_X6-8@0,5.14,65818.6,2814.7,-10087.4
+OutriggerBeamsT3_M4_Loma-Prieta_XY_ULS_1,M4,Loma Prieta,XY,1,coupling_signed,1.10884,1.25216,1,351,4.16,1150.2,5185.3,-34.1
+OutriggerBeamsT3_M4_Loma-Prieta_XY_ULS_1,M4,Loma Prieta,XY,1,wall_section,0.85432,0.86521,1,X12_Z0-2.5_X16-18@0,4.08,57198.8,-4348.6,15933.3
+OutriggerBeamsT3_M5_Gorkha_XY_ULS_1,M5,Gorkha,XY,1,coupling_signed,1.09957,1.15624,6,469,5.26,937.6,-5185.3,-84.0
+OutriggerBeamsT3_M5_Gorkha_XY_ULS_1,M5,Gorkha,XY,1,wall_section,0.84678,0.92386,1,X6_Z0-2.5_X6-8@0,5.46,64837.3,2309.3,-9364.9
+OutriggerBeamsT3_M6_Gorkha_XY_ULS_1,M6,Gorkha,XY,1,coupling_signed,1.12913,1.14413,25,450,5.36,1134.7,1870.8,-38.4
+OutriggerBeamsT3_M6_Gorkha_XY_ULS_1,M6,Gorkha,XY,1,wall_section,0.8743,0.92286,1,X6_Z0-2.5_X6-8@0,5.48,67623.4,2423.0,-9106.4
+OutriggerBeamsT3_M0_Chi-Chi_YX_ULS_1,M0,Chi-Chi,YX,1,coupling_signed,1.11761,1.25922,1,597,3.0,1243.7,5185.3,-36.5
+OutriggerBeamsT3_M0_Chi-Chi_YX_ULS_1,M0,Chi-Chi,YX,1,wall_section,0.86648,0.86368,1,X6_Z0-2.5_X16-18@0,2.88,59248.5,-4156.0,15284.9
+OutriggerBeamsT3_M1_Chi-Chi_YX_ULS_1,M1,Chi-Chi,YX,1,coupling_signed,1.09815,1.29204,1,597,2.98,1037.9,5185.3,-30.4
+OutriggerBeamsT3_M1_Chi-Chi_YX_ULS_1,M1,Chi-Chi,YX,1,wall_section,0.84526,0.80582,1,X6_Z0-2.5_X16-18@0,2.86,56954.2,-4261.3,15503.8
+OutriggerBeamsT3_M2_Chi-Chi_YX_ULS_1,M2,Chi-Chi,YX,1,coupling_signed,1.11165,1.26305,1,597,3.0,1181.0,5185.3,-34.5
+OutriggerBeamsT3_M2_Chi-Chi_YX_ULS_1,M2,Chi-Chi,YX,1,wall_section,0.85233,0.84163,1,X6_Z0-2.5_X16-18@0,2.88,57653.1,-4194.8,15480.0
+OutriggerBeamsT3_M3_Chi-Chi_YX_ULS_1,M3,Chi-Chi,YX,1,coupling_signed,1.08518,1.31178,1,597,2.98,902.4,5185.3,-25.7
+OutriggerBeamsT3_M3_Chi-Chi_YX_ULS_1,M3,Chi-Chi,YX,1,wall_section,0.84082,0.84098,1,X6_Z0-2.5_X16-18@0,2.84,57504.0,-4106.2,14824.7
+OutriggerBeamsT3_M4_Chi-Chi_YX_ULS_1,M4,Chi-Chi,YX,1,coupling_signed,1.10414,1.29376,1,597,2.98,1099.8,5185.3,-33.0
+OutriggerBeamsT3_M4_Chi-Chi_YX_ULS_1,M4,Chi-Chi,YX,1,wall_section,0.85124,0.82731,1,X6_Z0-2.5_X16-18@0,2.86,57776.8,-4195.3,15322.4
+OutriggerBeamsT3_M5_Chi-Chi_YX_ULS_1,M5,Chi-Chi,YX,1,coupling_signed,1.1016,1.31142,1,597,2.94,1077.5,5185.3,-30.1
+OutriggerBeamsT3_M5_Chi-Chi_YX_ULS_1,M5,Chi-Chi,YX,1,wall_section,0.86191,0.9435,1,X12_Z0-2.5_X6-8@0,2.44,-37729.7,-2452.5,7312.5
+OutriggerBeamsT3_M6_Chi-Chi_YX_ULS_1,M6,Chi-Chi,YX,1,coupling_signed,1.11367,1.30279,1,597,2.96,1209.8,5185.3,-31.7
+OutriggerBeamsT3_M6_Chi-Chi_YX_ULS_1,M6,Chi-Chi,YX,1,wall_section,0.84685,0.86061,1,X6_Z0-2.5_X16-18@0,2.84,57962.7,-4096.1,14897.4
+OutriggerBeamsT3_M0_Northridge_YX_ULS_1,M0,Northridge,YX,1,coupling_signed,1.10713,1.14066,1,722,4.84,1150.9,-5170.3,-39.9
+OutriggerBeamsT3_M0_Northridge_YX_ULS_1,M0,Northridge,YX,1,wall_section,0.92919,1.06511,1,X12_Z0-2.5_X16-18@0,3.7,66630.9,-3858.9,14031.2
+OutriggerBeamsT3_M1_Northridge_YX_ULS_1,M1,Northridge,YX,1,coupling_signed,1.12915,1.22611,1,722,4.8,1349.4,-5185.3,-47.6
+OutriggerBeamsT3_M1_Northridge_YX_ULS_1,M1,Northridge,YX,1,wall_section,0.90856,1.10333,1,X12_Z0-2.5_X16-18@0,4.82,-32730.6,4243.4,-13574.2
+OutriggerBeamsT3_M2_Northridge_YX_ULS_1,M2,Northridge,YX,1,coupling_signed,1.10876,1.14128,1,722,4.82,1136.3,-5185.3,-40.1
+OutriggerBeamsT3_M2_Northridge_YX_ULS_1,M2,Northridge,YX,1,wall_section,0.92153,1.0569,1,X12_Z0-2.5_X16-18@0,3.7,65717.8,-3884.0,14194.7
+OutriggerBeamsT3_M3_Northridge_YX_ULS_1,M3,Northridge,YX,1,coupling_signed,1.1356,1.14429,1,722,4.76,1411.4,-5185.3,-52.5
+OutriggerBeamsT3_M3_Northridge_YX_ULS_1,M3,Northridge,YX,1,wall_section,0.92061,1.12651,1,X12_Z0-2.5_X16-18@0,4.8,-33298.8,4186.2,-13650.2
+OutriggerBeamsT3_M4_Northridge_YX_ULS_1,M4,Northridge,YX,1,coupling_signed,1.12082,1.13303,1,722,4.78,1250.1,-5185.3,-50.2
+OutriggerBeamsT3_M4_Northridge_YX_ULS_1,M4,Northridge,YX,1,wall_section,0.90426,1.08587,1,X6_Z0-2.5_X6-8@0,4.8,59052.1,3817.8,-17944.3
+OutriggerBeamsT3_M0_Chi-Chi_XY_ULS_1,M0,Chi-Chi,XY,1,coupling_signed,1.05955,1.17751,14,834,2.28,281.7,-4119.2,-97.0
+OutriggerBeamsT3_M0_Chi-Chi_XY_ULS_1,M0,Chi-Chi,XY,1,wall_section,0.74015,0.753,1,X6_Z0-2.5_X6-8@0,2.1,48007.2,3706.5,-14911.1
+OutriggerBeamsT3_M1_Chi-Chi_XY_ULS_1,M1,Chi-Chi,XY,1,coupling_signed,1.08532,1.16468,12,836,1.1,604.6,4119.2,-33.4
+OutriggerBeamsT3_M1_Chi-Chi_XY_ULS_1,M1,Chi-Chi,XY,1,wall_section,0.73623,0.76939,1,X6_Z0-2.5_X6-8@0,2.08,43757.0,4249.8,-17392.6
+OutriggerBeamsT3_M2_Chi-Chi_XY_ULS_1,M2,Chi-Chi,XY,1,coupling_signed,1.08594,1.18914,13,585,2.36,522.0,-4102.0,-96.5
+OutriggerBeamsT3_M2_Chi-Chi_XY_ULS_1,M2,Chi-Chi,XY,1,wall_section,0.73442,0.74204,1,X6_Z0-2.5_X6-8@0,2.1,47043.2,3808.0,-15185.9
+OutriggerBeamsT3_M3_Chi-Chi_XY_ULS_1,M3,Chi-Chi,XY,1,coupling_signed,1.07314,1.19935,7,468,2.3,336.8,-5185.5,-223.8
+OutriggerBeamsT3_M3_Chi-Chi_XY_ULS_1,M3,Chi-Chi,XY,1,wall_section,0.73869,0.78188,1,X12_Z0-2.5_X16-18@0,3.24,47754.4,-4012.9,14987.5
+OutriggerBeamsT3_M4_Chi-Chi_XY_ULS_1,M4,Chi-Chi,XY,1,coupling_signed,1.07321,1.16463,7,468,2.34,367.3,-5185.5,-210.1
+OutriggerBeamsT3_M4_Chi-Chi_XY_ULS_1,M4,Chi-Chi,XY,1,wall_section,0.73415,0.77747,1,X6_Z0-2.5_X6-8@0,2.08,44011.2,4213.3,-17111.7
+OutriggerBeamsT3_M5_Chi-Chi_XY_ULS_1,M5,Chi-Chi,XY,1,coupling_signed,1.0778,1.16889,1,722,2.1,843.2,-5166.8,-33.2
+OutriggerBeamsT3_M5_Chi-Chi_XY_ULS_1,M5,Chi-Chi,XY,1,wall_section,0.75639,0.8334,1,X6_Z0-2.5_X6-8@0,2.04,44890.8,4288.7,-17907.9
+OutriggerBeamsT3_M6_Chi-Chi_XY_ULS_1,M6,Chi-Chi,XY,1,coupling_signed,1.09429,1.16066,25,823,1.04,728.8,-1870.5,-46.2
+OutriggerBeamsT3_M6_Chi-Chi_XY_ULS_1,M6,Chi-Chi,XY,1,wall_section,0.74523,0.79427,1,X6_Z0-2.5_X6-8@0,2.06,45887.4,4090.8,-16614.8
+OutriggerBeamsT3_M0_Northridge_XY_ULS_1,M0,Northridge,XY,1,coupling_signed,1.0793,1.22131,2,596,3.7,842.0,5185.3,-23.0
+OutriggerBeamsT3_M0_Northridge_XY_ULS_1,M0,Northridge,XY,1,wall_section,0.88955,1.03066,1,X6_Z0-2.5_X6-8@0,4.82,62596.8,3600.4,-14322.6
+OutriggerBeamsT3_M1_Northridge_XY_ULS_1,M1,Northridge,XY,1,coupling_signed,1.09088,1.23265,2,846,4.76,900.3,-5185.3,-56.2
+OutriggerBeamsT3_M1_Northridge_XY_ULS_1,M1,Northridge,XY,1,wall_section,0.93659,1.12843,1,X12_Z0-2.5_X16-18@0,4.8,-38453.1,3150.9,-10150.2
+OutriggerBeamsT3_M2_Northridge_XY_ULS_1,M2,Northridge,XY,1,coupling_signed,1.07815,1.21075,2,846,4.78,773.2,-5185.3,-48.8
+OutriggerBeamsT3_M2_Northridge_XY_ULS_1,M2,Northridge,XY,1,wall_section,0.89387,1.0491,1,X12_Z0-2.5_X16-18@0,4.82,-36150.8,3094.3,-10149.6
+OutriggerBeamsT3_M6_Northridge_YX_ULS_1,M6,Northridge,YX,1,coupling_signed,1.1403,1.15055,1,722,4.74,1465.7,-5185.3,-51.8
+OutriggerBeamsT3_M6_Northridge_YX_ULS_1,M6,Northridge,YX,1,wall_section,0.91966,1.12511,1,X12_Z0-2.5_X16-18@0,4.78,-33713.2,4097.4,-13282.5
+OutriggerBeamsT3_M5_Northridge_YX_ULS_1,M5,Northridge,YX,1,coupling_signed,1.1678,1.18161,1,722,4.74,1763.9,-5185.3,-56.9
+OutriggerBeamsT3_M5_Northridge_YX_ULS_1,M5,Northridge,YX,1,wall_section,0.97162,1.20855,1,X12_Z0-2.5_X16-18@0,4.76,-37775.2,3874.8,-12297.6
+OutriggerBeamsT3_M3_Northridge_XY_ULS_1,M3,Northridge,XY,1,coupling_signed,1.09859,1.22525,2,846,4.76,986.1,-5185.3,-56.6
+OutriggerBeamsT3_M3_Northridge_XY_ULS_1,M3,Northridge,XY,1,wall_section,0.95947,1.16861,1,X12_Z0-2.5_X16-18@0,4.8,-40739.3,2908.2,-9243.9
+OutriggerBeamsT3_M4_Northridge_XY_ULS_1,M4,Northridge,XY,1,coupling_signed,1.08686,1.20308,3,845,4.76,812.2,-5185.3,-75.9
+OutriggerBeamsT3_M4_Northridge_XY_ULS_1,M4,Northridge,XY,1,wall_section,0.92645,1.10833,1,X12_Z0-2.5_X16-18@0,4.82,-38871.1,2816.4,-9326.6
+OutriggerBeamsT3_M5_Northridge_XY_ULS_1,M5,Northridge,XY,1,coupling_signed,1.10919,1.2098,2,721,4.74,1054.4,-5185.3,-80.1
+OutriggerBeamsT3_M5_Northridge_XY_ULS_1,M5,Northridge,XY,1,wall_section,0.98088,1.21644,1,X12_Z0-2.5_X16-18@0,4.76,-40701.3,3342.9,-10263.6
+OutriggerBeamsT3_M6_Northridge_XY_ULS_1,M6,Northridge,XY,1,coupling_signed,1.09655,1.2452,25,573,5.6,764.0,-1870.8,-43.9
+OutriggerBeamsT3_M6_Northridge_XY_ULS_1,M6,Northridge,XY,1,wall_section,0.93896,1.13868,1,X12_Z0-2.5_X16-18@0,4.78,-37870.4,3349.9,-10748.1
+OutriggerBeamsT3_M0_Hector-Mine_YX_ULS_1,M0,Hector Mine,YX,1,coupling_signed,1.06238,1.15785,2,721,8.96,693.4,-5128.1,-60.9
+OutriggerBeamsT3_M0_Hector-Mine_YX_ULS_1,M0,Hector Mine,YX,1,wall_section,0.82264,0.8582,1,X12_Z0-2.5_X6-8@0,1.8,56635.8,3357.7,-14228.5
+OutriggerBeamsT3_M1_Hector-Mine_YX_ULS_1,M1,Hector Mine,YX,1,coupling_signed,1.08183,1.14519,12,711,1.64,570.4,-4119.2,-37.0
+OutriggerBeamsT3_M1_Hector-Mine_YX_ULS_1,M1,Hector Mine,YX,1,wall_section,0.81631,0.85591,1,X12_Z0-2.5_X6-8@0,1.8,55221.4,3573.1,-14822.8
+OutriggerBeamsT3_M0_Hector-Mine_YX_ULS_2,M0,Hector Mine,YX,2,coupling_signed,0.84163,0.87421,4,594,4.52,-354.3,4355.4,-8.6
+OutriggerBeamsT3_M0_Hector-Mine_YX_ULS_2,M0,Hector Mine,YX,2,wall_section,0.56015,0.43673,1,X12_Z0-2.5_X6-8@0,3.56,45796.5,848.2,-4221.3
+OutriggerBeamsT3_M2_Hector-Mine_YX_ULS_1,M2,Hector Mine,YX,1,coupling_signed,1.0524,1.14728,2,473,1.78,447.0,-5185.3,-65.6
+OutriggerBeamsT3_M2_Hector-Mine_YX_ULS_1,M2,Hector Mine,YX,1,wall_section,0.82054,0.85339,1,X12_Z0-2.5_X6-8@0,1.8,56402.8,3387.5,-14258.0
+OutriggerBeamsT3_M3_Hector-Mine_YX_ULS_1,M3,Hector Mine,YX,1,coupling_signed,1.08785,1.12148,1,351,1.78,1043.8,-5115.0,-44.7
+OutriggerBeamsT3_M3_Hector-Mine_YX_ULS_1,M3,Hector Mine,YX,1,wall_section,0.81272,0.86178,1,X12_Z0-2.5_X6-8@0,1.8,54452.3,3680.7,-15127.9
+OutriggerBeamsT3_M5_Hector-Mine_YX_ULS_1,M5,Hector Mine,YX,1,coupling_signed,1.11042,1.13637,1,474,1.76,1308.8,-5111.0,-43.4
+OutriggerBeamsT3_M5_Hector-Mine_YX_ULS_1,M5,Hector Mine,YX,1,wall_section,0.78788,0.85409,1,X12_Z0-2.5_X6-8@0,1.76,50568.3,3976.7,-16226.3
+OutriggerBeamsT3_M1_Hector-Mine_YX_ULS_2,M1,Hector Mine,YX,2,coupling_signed,0.85009,0.87881,4,471,4.44,-317.2,4402.3,-5.7
+OutriggerBeamsT3_M1_Hector-Mine_YX_ULS_2,M1,Hector Mine,YX,2,wall_section,0.54154,0.41529,1,X12_Z0-2.5_X6-8@0,3.46,43462.8,1013.1,-4650.8
+OutriggerBeamsT3_M4_Hector-Mine_YX_ULS_1,M4,Hector Mine,YX,1,coupling_signed,1.07119,1.13788,1,474,1.78,1299.3,-4912.1,-43.4
+OutriggerBeamsT3_M4_Hector-Mine_YX_ULS_1,M4,Hector Mine,YX,1,wall_section,0.8211,0.86693,1,X12_Z0-2.5_X6-8@0,1.8,55448.7,3624.0,-14976.3
+OutriggerBeamsT3_M2_Hector-Mine_YX_ULS_2,M2,Hector Mine,YX,2,coupling_signed,0.82521,0.85421,4,471,4.52,-315.0,4273.3,-5.6
+OutriggerBeamsT3_M2_Hector-Mine_YX_ULS_2,M2,Hector Mine,YX,2,wall_section,0.54789,0.4161,1,X12_Z0-2.5_X6-8@0,3.54,44739.4,847.5,-4168.5
+OutriggerBeamsT3_M3_Hector-Mine_YX_ULS_2,M3,Hector Mine,YX,2,coupling_signed,0.84564,0.8732,4,471,4.42,-310.1,4378.9,-5.9
+OutriggerBeamsT3_M3_Hector-Mine_YX_ULS_2,M3,Hector Mine,YX,2,wall_section,0.5334,0.39845,1,X12_Z0-2.5_X6-8@0,3.42,42487.1,1076.6,-4795.3
+OutriggerBeamsT3_M4_Hector-Mine_YX_ULS_2,M4,Hector Mine,YX,2,coupling_signed,0.83636,0.8622,4,471,4.44,-286.1,4330.3,-6.4
+OutriggerBeamsT3_M4_Hector-Mine_YX_ULS_2,M4,Hector Mine,YX,2,wall_section,0.53864,0.40721,1,X12_Z0-2.5_X6-8@0,3.46,43415.0,964.1,-4499.4

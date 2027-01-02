@@ -35,3 +35,5 @@ The Bars column uses the schedule recorded in `Response.csv` for each run, inclu
 Selecting a column axial result shows the sampled, every-step and design-reference maxima when the [replay](../../../validation/20261231_FINAL_RUNS/Evidence/Columns.csv) matches the saved result. The lookup requires a verified CSV, a unique run, the recorded bars and interval, and the same governing sampled object and ratio. The same data populate **Column replay** in Excel.
 
 The table refreshes when `Checks.csv` or `Response.csv` changes, or when the published runs directory changes. It does not open a running model.
+
+A marked comparison of the plate alone or of the coupling beam shear also shows the value of the whole section in the same run (`section_text`, from [Sections.csv](size_results.py.md)).

@@ -55,3 +55,12 @@ The combined Excel workbook names the reinforcement edition on Response, Checks 
 The publisher calls `size_report.update` after every finished run. The tab reloads the tables on change. `folder(outputs)` uses the queue's `Results` tables when they hold at least as many runs as the published tables. The publisher exports the local reports first, then renews the indexed copies in `REPORTS` after staging the new reference page.
 
 The filtered status line reports cover cutoff crossings and supplementary findings separately from the governing checks. The two compact audit tables must match the interval, reinforcement, signed peak magnitudes and times. An unmatched audit remains visible. The seven original intervals have separate evidence in Review 63.
+
+## Whole sections
+
+`Sections.csv` has two rows for each run, written by [real_sections.py](../../../validation/20261231_FINAL_RUNS/real_sections.py). Both use saved samples with all forces of the same moment, and both are for information.
+
+* `wall_section`: axial force and bending of a pier against the strength of concrete, bars and plate together. Plane sections, edge strain 0.003 and the stress block of ACI 318-25 §22.2.2, pp. 439–440. Wall ends use their own confined strength inside the hoops, cover and web 36 MPa, bars 550 MPa and the plate 1.1 Fy. The ratio is measured along the line from the origin to the point of axial force and moment. `beside` is the plate alone (`wall_steel_plates.elastic_use`). Bending about the weak axis is not included.
+* `coupling_signed`: (|V| + 2 |M| / l + tension × tan α) / (2 As fy sin α). `beside` counts compression like tension, as `saved_evidence._beam_envelopes` does.
+
+`sections` gives the highest value of all runs beside the earlier one. The form shows the value of the run under a marked plate or coupling beam comparison. Excel has the sheet **Whole sections**, and Word and the page have a small table.
