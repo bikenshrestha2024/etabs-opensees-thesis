@@ -4,15 +4,15 @@ One form for the nonlinear time history analysis of the final building, M0 to M6
 
 ## Start
 
-For the fixed-size review open **NLTHA acceptance** and choose **Cover response** or **Beam routing** for beam 321. Use **Net RC shear**, **Shear transfer**, **Plate interaction** and **Plate restraint** to distinguish recorded pier actions from proposed load paths. **Diagonal equilibrium** and **Cage fit** keep hinge rotation separate from transfer. **Brace cycles**, **Taylor 20870** and **Window stability** show the qualification limits. Page through large tables or enter an exact ID. Clear the field to restore the full list. Studies preserve the installed dimensions. The Excel workbook and Word pages 9–12 use the same 44 saved windows.
+For the fixed-size review open **NLTHA acceptance** and choose **Cover response** or **Beam routing** for beam 321. Use **Net RC shear**, **Shear transfer**, **Plate interaction** and **Plate restraint** to distinguish recorded pier actions from proposed load paths. **Diagonal equilibrium** and **Cage fit** keep hinge rotation separate from transfer. **Brace cycles**, **Taylor 20870** and **Window stability** show the qualification limits. Page through large tables or enter an exact ID. Clear the field to restore the full list. Studies preserve the installed dimensions. The Excel workbook and Word pages 9–13 use the same 45 saved windows.
 
 Open **NLTHA acceptance** for the [saved nonlinear review](../validation/20270102_FORM46/README.md). Decision shows which project checks govern. Independent review and References give the separate transfer, material and qualification questions. The two historic schedules appear together under earlier bars. Installed schedule distinguishes their storey 13 hoops.
 
 Choose **Assessment overview** for seven member groups and the building. Select **Member assessment** to filter by member, layout, interval and reinforcement. Compare project D/C, independent reference ratio, recorded demand and native D/C in separate columns. Word page 6 and the corresponding workbook sheets cover 41 reviewed windows.
 
-Choose **Native strains** for the separate confined core, cover, wall boundary and web peaks across 44 short windows. Under **Frame fibres**, select a layout or enter an exact frame ID. The arrows page through 600 rows at a time. For example, filter M1 to beam 321 to inspect the cover exceedance in Northridge XY. **Window verification** gives the hinge onset, panel mapping and end kinetic energy. **Joint layer fit**, **Boundary ties**, **Connection studies**, **Brace excursion** and **FVD verification** identify unresolved checks and assumptions. See Word pages 7–8.
+Choose **Native strains** for the separate confined core, cover, wall boundary and web peaks across 45 short windows. Under **Frame fibres**, select a layout or enter an exact frame ID. The arrows page through 600 rows at a time. For example, filter M1 to beam 321 to inspect the cover exceedance in Northridge XY. **Window verification** gives the hinge onset, panel mapping and end kinetic energy. **Joint layer fit**, **Boundary ties**, **Connection studies**, **Brace excursion** and **FVD verification** identify unresolved checks and assumptions. See Word pages 7–8.
 
-Select Frame detailing, Wall detailing, Coupling detailing or Braces and FVDs to see the latest schedule by layout. Opening review combines the original 41 windows. The three additional Hector Mine windows are in **New pier checks** and **New coupling checks**. Refresh checks for new summaries. Excel and Word open the indexed edition. **Awaiting saved review** means the complete assessment remains pending. Only runs present in the individual evidence tables have those checks.
+Select Frame detailing, Wall detailing, Coupling detailing or Braces and FVDs to see the latest schedule by layout. Opening review combines the original 41 windows. The four additional Hector Mine windows are in **New pier checks** and **New coupling checks**. Refresh checks for new summaries. Excel and Word open the indexed edition. **Awaiting saved review** means the complete assessment remains pending. Only runs present in the individual evidence tables have those checks.
 
 Use [47 NBC 105 Calculation Book](NBC_CALCULATION_BOOK.md) from the monitor to trace the checks and see the linear calculations. In Member review, PASS applies to the named short-window D/C screen. The amber DESIGN OPEN heading preserves the need for full records, detailing, transfer and qualification evidence.
 
@@ -32,12 +32,15 @@ Only one form stays open. A new start closes the forms of earlier starts, which 
 
 ## Tabs
 
+Three rows group Analysis, Checks and Trials. Narrow windows wrap the labels. Arrow keys, Home and End move between pages. In Checks, **NLTHA acceptance** opens **Building review**. Use **Transfer by schedule** for separate envelopes, then select a run in the detailed tables. Page 13 of the Word report covers the latest damped layouts. Open **47 NBC calculations** for the linear cases and the saved interval cross-check.
+
 | Tab | Shows |
 | --- | --- |
 | [Run queue](../source/components/ui/run_queue.py.md) | All 133 runs: order, state, bars, time left, highest D/C ratio, both records and the data of the chosen run. Start, hold, pause and order |
 | [Members](../source/components/ui/member_details_tab.py.md) | Strengths, cover, bars, section, side view, 3D bars, stress and strain, hysteresis |
 | [Results](../source/components/ui/size_results.py.md) | D/C ratios, drift, top displacement, base shear, and the decision about each size. Gravity, ESM, MRSM and NLTHA also apart |
 | [NLTHA curves and values](../source/components/ui/response_curves.py.md) | 31 curves and the largest values of one run, the earthquake with its scale factor, M0 to M6 side by side, and the results that codes and papers ask for |
+| [NLTHA acceptance](../validation/20270102_FORM46/README.md) | Short-window project ratios, transfer references and evidence still needed for full acceptance |
 | [Member review](../source/components/ui/damper_review.py.md#member-review) | PASS or FAIL for each run, and the highest check of every member with its clause |
 | [Interaction and joints](../source/components/ui/run_checks.py.md) | Axial force with bending, joints, walls with their steel plates, in all finished runs |
 | [Dampers M2 / M4 / M6](../source/components/ui/damper_results.py.md) | Force and stroke of the dampers side by side, hysteresis curves, speed and energy |

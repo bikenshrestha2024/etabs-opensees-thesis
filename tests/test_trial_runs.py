@@ -676,6 +676,60 @@ def test_shared_trial_monitor_scope(study, visible):
     assert trial_runs.monitor_study(study) is visible
 
 
+_RUN_TITLES = ["Run queue · all earthquakes", "Members · strengths, bars, curves",
+               "Results · final sizes", "NLTHA curves and values", "NLTHA acceptance", "Member review",
+               "Interaction and joints", "Dampers M2 / M4 / M6", "All running trials",
+               "Progress and individual sizes", "Earlier trials"]
+
+
+def test_run_tabs_wrap_without_switching_or_rebuilding_pages():
+    tk = pytest.importorskip("tkinter")
+    from tkinter import ttk
+    try:
+        root = tk.Tk()
+    except tk.TclError:
+        pytest.skip("No Tk display")
+    root.withdraw()
+    try:
+        style = ttk.Style(root)
+        nested_layout = style.layout("TNotebook.Tab")
+        host = ttk.Frame(root)
+        host.place(x=0, y=0, width=1200, height=1800)
+        nav = trial_runs._RunTabs(host)
+        for title in _RUN_TITLES:
+            nav.book.add(ttk.Frame(nav.book), text=f"  {title}  ")
+        nav._populate()
+        root.update()
+        assert style.layout("TNotebook.Tab") == nested_layout
+        assert [b["text"] for b in nav.buttons] == _RUN_TITLES
+        assert nav.book.identify(3, 3) != "tab"
+        events = []
+        nav.book.bind("<<NotebookTabChanged>>", lambda e: events.append(e.widget.select()), add="+")
+        active = nav.buttons[0]["background"]
+        pages = nav.book.tabs()
+        for i in (4, 10, 0):
+            nav.buttons[i].invoke()
+            root.update()
+            assert nav.book.select() == pages[i] and nav.buttons[i]["background"] == active
+        nav.book.select(pages[5])      # the monitor also selects pages from its own callbacks
+        root.update()
+        for across, rows in ((6, 3), (2, 6), (1, 11), (6, 3)):
+            width = nav.gutter + nav.min_cell * across
+            host.place_configure(width=width)
+            root.update_idletasks()
+            assert nav.bar.grid_size()[1] == rows
+            assert nav.book.tabs() == pages and nav.book.select() == pages[5]
+            assert [i for i, b in enumerate(nav.buttons) if b["background"] == active] == [5]
+            assert nav.bar.winfo_reqwidth() <= width
+            for button in nav.buttons:
+                assert 0 < int(button["wraplength"]) <= button.winfo_width() - 20
+                assert button.winfo_x() + button.winfo_width() <= width
+                assert button.winfo_height() >= button.winfo_reqheight()
+        assert events == [pages[i] for i in (4, 10, 0, 5)]
+    finally:
+        root.destroy()
+
+
 def test_monitor_close_is_only_a_reader_cleanup(tmp_path, monkeypatch):
     tk = pytest.importorskip("tkinter")
     from tkinter import ttk
@@ -708,8 +762,7 @@ def test_monitor_close_is_only_a_reader_cleanup(tmp_path, monkeypatch):
         grid, sizing, matched = (w for w in trees if w not in evidence and w is not mon.acceptance.tree)
         assert "B21" in matched["columns"]
         titles = [book.tab(t, "text").strip() for t in book.tabs()]
-        assert titles == ["Run queue · all earthquakes", "Members · strengths, bars, curves", "Results · final sizes", "NLTHA curves and values", "NLTHA acceptance", "Member review", "Interaction and joints",
-                          "Dampers M2 / M4 / M6", "All running trials", "Progress and individual sizes", "Earlier trials"]
+        assert titles == _RUN_TITLES == [button["text"] for button in mon.run_tabs.buttons]
         mon.show_gorkha()
         assert book.tab(book.select(), "text").strip() == "Earlier trials" and "M5 Gorkha XY" in earlier.tab(earlier.select(), "text")
         requested = []

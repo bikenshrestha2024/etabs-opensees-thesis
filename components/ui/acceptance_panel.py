@@ -40,7 +40,7 @@ def _cell(value):
 
 def _over(row):
     for key, value in row.items():
-        if key.endswith("D/C") or key in ("Ratio", "RC ratio", "Plate ratio", "RC before diversion",
+        if key.endswith("D/C") or key.startswith(("Tight t at", "Origin index at", "Shear / 0.87")) or key in ("Ratio", "RC ratio", "Plate ratio", "RC before diversion",
                                          "Bound 1.1Fy", "Bound Fy", "Bound 0.9Fy", "Unbraced ratio"):
             try:
                 if float(value) > 1:
@@ -190,7 +190,7 @@ class AcceptancePanel:
         options = {k: w.get() for k, w in self.filters.items() if k != "Table" and w.get() != "All"}
         envelope = self.table.get() in ("Opening review", "Assessment overview", "Boundary ties",
                                         "Joint layer fit", "Connection studies", "Beam routing", "Routing strength",
-                                        "Cage fit", "Plate restraint")
+                                        "Cage fit", "Plate restraint", "Transfer by schedule")
         assessment = self.table.get() in ("Member assessment", "Later screens")
         fibres = self.table.get() == "Frame fibres"
         field = {"Frame fibres":"ID", "Net RC shear":"Pier", "Diagonal equilibrium":"Beam",
@@ -252,7 +252,7 @@ class AcceptancePanel:
             if self.table.get() == "Later screens":
                 scope = "Project summaries. Check Window verification for available recorder evidence."
             if self.table.get() in ("New pier checks", "New coupling checks"):
-                scope = "Additional Hector Mine windows. Independent transfer references only."
+                scope = "Four additional Hector Mine windows. Independent transfer references only."
             if self.table.get() == "Joint layer fit":
                 scope = "All rows exceed the spaces for one layer. Check actual placement and bar restraint."
             if self.table.get() == "Connection studies":

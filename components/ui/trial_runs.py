@@ -505,6 +505,91 @@ def open_again(outputs):
     return subprocess.Popen([sys.executable, "-B", str(ROOT / FORM), str(outputs)], cwd=ROOT)
 
 
+class _RunTabs:
+    """Wrap the Form 46 headings without replacing the notebook or its page events."""
+
+    def __init__(self, body):
+        from tkinter import ttk
+
+        self.bar = ttk.Frame(body)
+        self.bar.pack(fill="x", pady=(0, 4))
+        # Leave the native tabs of earlier trials, curves and the host Studio alone.
+        style = ttk.Style(body)
+        style.layout("Form46.TNotebook.Tab", [])
+        style.configure("Form46.TNotebook", tabmargins=0)
+        self.book = ttk.Notebook(body, style="Form46.TNotebook", takefocus=False)
+        self.book.pack(fill="both", expand=True)
+
+    def _populate(self):
+        import tkinter as tk
+        from tkinter import font, ttk
+
+        self.pages = self.book.tabs()
+        self.buttons = []
+        self.groups = []
+        for title, pages in (("Analysis", self.pages[:4]), ("Checks", self.pages[4:8]), ("Trials", self.pages[8:])):
+            label = ttk.Label(self.bar, text=title, foreground="#09576b", font="TkHeadingFont")
+            self.groups.append((label, pages))
+        self.gutter = max(label.winfo_reqwidth() for label, _ in self.groups) + 12
+        self.bar.columnconfigure(0, minsize=self.gutter)
+        # Twelve units fit rows of four, three, two or one equally wide buttons.
+        for column in range(1, 13):
+            self.bar.columnconfigure(column, weight=1, uniform="pages")
+        for i, page in enumerate(self.pages):
+            text = self.book.tab(page, "text").strip()
+            # Grid allocates the width. Only wraplength controls line breaks.
+            button = tk.Button(self.bar, text=text, font="TkDefaultFont", width=1, padx=5, pady=2,
+                               highlightthickness=2, highlightcolor="#d97706", borderwidth=0,
+                               relief="flat", cursor="hand2", command=lambda p=i: self._choose(p))
+            for key, target in (("Left", i-1), ("Right", i+1), ("Control-Tab", i+1),
+                                ("Control-Shift-Tab", i-1), ("Home", 0), ("End", -1), ("Return", i)):
+                button.bind(f"<{key}>", lambda event, p=target: self._choose(p))
+            self.buttons.append(button)
+        face = font.nametofont("TkDefaultFont", root=self.bar)
+        longest_word = max(face.measure(word) for b in self.buttons for word in b["text"].split())
+        self.min_cell = max(face.measure("Progress and"), longest_word) + 32
+        self.width = 0
+        self._layout(min(1540, self.bar.winfo_screenwidth() - 50) - 24)
+        self.bar.bind("<Configure>", lambda event: self._layout(event.width))
+        self.book.bind("<<NotebookTabChanged>>", self._sync, add="+")
+        self._sync()
+
+    def _layout(self, width):
+        if width == self.width or width <= self.gutter:
+            return
+        self.width = width
+        available = width - self.gutter
+        row = start = 0
+        for label, pages in self.groups:
+            count = len(pages)
+            across = count if available >= count * self.min_cell else (2 if available >= 2 * self.min_cell else 1)
+            label.grid(row=row, column=0, rowspan=(count + across - 1) // across, sticky="w")
+            for offset in range(0, count, across):
+                n = min(across, count - offset)
+                for j in range(n):
+                    button = self.buttons[start + offset + j]
+                    button.configure(wraplength=max(1, available // n - 32))
+                    button.grid(row=row, column=1 + j * (12 // n), columnspan=12 // n, sticky="nsew", padx=2, pady=1)
+                row += 1
+            start += count
+
+    def _choose(self, index):
+        index %= len(self.pages)
+        self.book.select(self.pages[index])
+        self.buttons[index].focus_set()
+        return "break"
+
+    def _sync(self, event=None):
+        current = self.book.select()
+        for page, button in zip(self.pages, self.buttons):
+            active = page == current
+            colour = "#09576b" if active else "#e5eef1"
+            ink = "white" if active else "#153e49"
+            button.configure(background=colour, highlightbackground=colour, foreground=ink,
+                             activebackground=colour if active else "#c6e1e7", activeforeground=ink,
+                             takefocus=active)
+
+
 def monitor(parent, outputs, *, selected=None, show_gorkha=False, show_dampers=False):
     """Open a trial reader with no solver, queue owner or power action on startup. [REF docs/source/components/ui/trial_runs.py.md]"""
     import tkinter as tk
@@ -552,8 +637,8 @@ def monitor(parent, outputs, *, selected=None, show_gorkha=False, show_dampers=F
     ttk.Button(win.update_line, text="Open the new one", command=lambda: open_again(outputs)).pack(side="left", padx=10)
     foot = ttk.Label(body, foreground="#09576b")
     foot.pack(side="bottom", fill="x", pady=(6, 0))
-    book = ttk.Notebook(body)
-    book.pack(fill="both", expand=True)
+    win.run_tabs = nav = _RunTabs(body)
+    book = nav.book
     split = ttk.Panedwindow(book, orient="vertical")
     panel = ttk.Frame(split)
     sizes = trial_sizes.SizePanel(split, outputs)
@@ -581,6 +666,7 @@ def monitor(parent, outputs, *, selected=None, show_gorkha=False, show_dampers=F
     for box, text in ((findings.box, "Member review"), (joints.box, "Interaction and joints"), (devices.box, "Dampers M2 / M4 / M6"), (comparison.box, "All running trials"),
                       (split, "Progress and individual sizes"), (old, "Earlier trials")):
         book.add(box, text=f"  {text}  ")
+    nav._populate()
     split.add(panel, weight=1)
     split.add(sizes.box, weight=3)
     cols = ("Case", "Pair", "Dir", "Status", "Time s", "Worker", "Pace", "Left h", "Member checks")
@@ -718,7 +804,7 @@ def monitor(parent, outputs, *, selected=None, show_gorkha=False, show_dampers=F
         t3 = _t3_summary(outputs) if _critical_pending(outputs) else ""       # finished runs are in the run queue tab
         if t3:
             t3_text.configure(text=t3)
-            t3_text.pack(fill="x", pady=(0, 6), before=book)
+            t3_text.pack(fill="x", pady=(0, 6), before=nav.bar)
         else:
             t3_text.pack_forget()
         state = queue_state(outputs)
@@ -726,7 +812,7 @@ def monitor(parent, outputs, *, selected=None, show_gorkha=False, show_dampers=F
             line.pack_forget()
             return
         queue_text.configure(text=f"{QUEUE_NAME}   ·   " + state[0])
-        line.pack(fill="x", pady=(0, 6), before=book)
+        line.pack(fill="x", pady=(0, 6), before=nav.bar)
 
     def fill(*, force=False):
         """The saved runs that fit the filters. The marked run stays, else a working one is marked."""
@@ -748,7 +834,7 @@ def monitor(parent, outputs, *, selected=None, show_gorkha=False, show_dampers=F
 
     def refresh(*, force=False):
         if not win.update_line.winfo_manager() and program_replaced(started):
-            win.update_line.pack(fill="x", pady=(0, 6), before=book)
+            win.update_line.pack(fill="x", pady=(0, 6), before=nav.bar)
         show_queue()
         try:
             trials = runs(outputs)

@@ -27,6 +27,9 @@ REFS = [
      "https://link.springer.com/article/10.1007/s42452-026-09861-x"),
 ]
 NOTES = {
+ "Calculation audit": "Recomputed minus saved. Inspect beyond 0.001 kN or 0.000001 for periods and factors. Gravity and weight repeat by case. These tolerances check arithmetic only.",
+ "System benchmark": "NBC Table 5-2 rows 20 and 10. Only R and Ω change at the saved period, weight and spectrum. Check the dual system and frame capacity independently.",
+ "Native strains": "Direct recorder peaks. Compression and limit are dimensionless. Compare separate material regions. Peaking times and locations can differ.",
  "Motion coverage": "Count each event by schedule. Parts and swapped axes do not add independent records. Both orientations still require full histories.",
  "Member limits": "Separate schedules. Highest recorded screen per member family and layout. An absent family has no ratio.",
  "NLTHA windows": "ULS sizing intervals. Different parts and axis swaps of one event cannot be counted as independent earthquakes.",
@@ -60,7 +63,7 @@ def summary(t):
             for axis in "XY":
                 row, = [r for r in t[family] if _key(r) == (layout, "ULS", axis) and r.get("Eccentricity","E0") == "E0"]
                 record[column + axis + (" (s)" if column == "T" else " (kN)")] = row[key]
-        for bars in ("earlier", "latest"):
+        for bars in book.SCHEDULES:
             values = [r["D/C"] for r in t["NLTHA windows"] if r["Layout"] == layout and r["Bars"] == bars and r["D/C"] is not None]
             record[bars.title() + " D/C"] = max(values, default=None)
         out.append(record)
@@ -78,6 +81,16 @@ def _expressions(t):
     factors = {_key(r): i for i,r in enumerate(t["ESM factors"],5)}
     scales = {(_key(r),r["Eccentricity"]): i for i,r in enumerate(t["MRSM scaling"],5)}
     def expr(name, r, i):
+        if name == "System benchmark":
+            src = factors[_key(r)]
+            return {"Period (s)": f"'ESM factors'!H{src}", "C or Cs": f"'ESM factors'!K{src}",
+                    "Dual Cd": f"F{i}/(G{i}*H{i})", "Dual V (kN)": f"I{i}*E{i}",
+                    "Wall Cd": f"F{i}/(K{i}*L{i})", "Wall V (kN)": f"M{i}*E{i}",
+                    "Change (kN)": f"N{i}-J{i}", "Change (%)": f"100*O{i}/J{i}"}
+        if name == "Calculation audit":
+            return {"Force factor": f"MAX(1,G{i}/H{i})"}
+        if name == "Native strains":
+            return {"Reference ratio": f"F{i}/G{i}"}
         if name == "Load breakdown":
             return {"Dead (kN)": f"SUM(C{i}:K{i})", "Full D + L (kN)": f"L{i}+M{i}"}
         if name == "Wall areas":
@@ -153,13 +166,13 @@ def spreadsheet(path, t, overview):
                 formats[odd,kind] = fmt(font_color=TEAL if kind=="formula" else NAVY, bg_color="#F0F6F8" if odd else "#FFFFFF", **opts)
         start = wb.add_worksheet("Overview")
         start.hide_gridlines(2)
-        start.set_column(0, 10, 16)
+        start.set_column(0, 11, 16)
         start.set_column(0, 0, 21)
         start.set_row(0, 35)
-        start.merge_range("A1:K1", "47    /    NBC 105:2025     •     M0–M6 calculation book", title)
+        start.merge_range("A1:L1", "47    /    NBC 105:2025     •     M0–M6 calculation book", title)
         start.set_row(1, 30)
-        start.merge_range("A2:K2", f"{len(t['NLTHA windows'])} published windows   /   {len(t['NLTHA checks'])} project checks   /   Design open. Review the force path and deformation capacity separately.", sub)
-        start.merge_range("A3:K3", "ULS   ·   V = ESM benchmark   ·   CQC = unscaled MRSM at zero eccentricity   ·   D/C peaks cover different records for the two schedules.", sub)
+        start.merge_range("A2:L2", f"{len(t['NLTHA windows'])} published windows   /   {len(t['NLTHA checks'])} project checks   /   Design open. Review the force path and deformation capacity separately.", sub)
+        start.merge_range("A3:L3", "ULS   ·   V = ESM benchmark   ·   CQC = unscaled MRSM at zero eccentricity   ·   Original = four legs, earlier = six legs, latest = line bars. Motion sets differ.", sub)
         start.set_row(3, 31)
         start.write_row(3, 0, list(overview[0]), header)
         for i,r in enumerate(overview,4):
@@ -168,17 +181,22 @@ def spreadsheet(path, t, overview):
                 start.write(i,j,v,formats[i%2, "number" if j else "text"])
         for i, (label, indices, y, loc) in enumerate((
                 ("ULS reference and modal shear", (5,6,7,8), "Base shear (kN)", "A13"),
-                ("Short-window project peaks", (9,10), "D/C", "F13"))):
+                ("Short-window project peaks", (9,10,11), "D/C", "G13"))):
             chart = wb.add_chart({"type":"column"})
             for col, color in zip(indices, (TEAL, BLUE, "#D59137", "#7593A4")):
-                chart.add_series({"name":["Overview",3,col], "categories":["Overview",4,0,10,0],
-                                  "values":["Overview",4,col,10,col], "fill":{"color":color}, "border":{"none":True}})
+                # The overview rows have been streamed out of memory. Supply the chart caches
+                # alongside the live references so previews can show every point before Excel opens.
+                field = list(overview[0])[col]
+                chart.add_series({"name":["Overview",3,col], "name_data":[field],
+                                  "categories":["Overview",4,0,10,0], "categories_data":[r["Layout"] for r in overview],
+                                  "values":["Overview",4,col,10,col], "values_data":[r[field] for r in overview],
+                                  "fill":{"color":color}, "border":{"none":True}})
             chart.set_title({"name":label,"name_font":{"size":12}})
-            chart.set_y_axis({"name":y,"min":0, **({"max":1} if i and all((r[k] or 0)<=1 for r in overview for k in ("Earlier D/C","Latest D/C")) else {})})
+            chart.set_y_axis({"name":y,"min":0, **({"max":1} if i and all((r[k] or 0)<=1 for r in overview for k in ("Original D/C","Earlier D/C","Latest D/C")) else {})})
             chart.set_legend({"position":"bottom","font":{"size":8}})
             chart.set_size({"width":535,"height":282})
             start.insert_chart(loc,chart)
-        start.merge_range("A28:K28","Calculation sheets   /   Select a link. Teal numbers are formulas. Empty cells retain missing or inapplicable evidence.",header)
+        start.merge_range("A28:L28","Calculation sheets   /   Select a link. Teal numbers are formulas. Empty cells retain missing or inapplicable evidence.",header)
         for i,k in enumerate(t):
             start.write_url(28+i//3, 4*(i%3), "internal:'"+k+"'!A1", link, k)
         start.freeze_panes(4,1)
@@ -208,6 +226,8 @@ def spreadsheet(path, t, overview):
                 ws.set_column(j,j,width)
                 if k.endswith("D/C") or k == "Reference ratio":
                     ws.conditional_format(4,j,len(rows)+3,j,{"type":"cell","criteria":">","value":1,"format":alert})
+                if k == "Arithmetic":
+                    ws.conditional_format(4,j,len(rows)+3,j,{"type":"text","criteria":"containing","value":"Inspect","format":alert})
             for i,r in enumerate(rows,4):
                 if list(r)!=fields:
                     raise ValueError("Inconsistent headers "+name)
@@ -297,16 +317,17 @@ def report(path,t,overview):
     def graphic(sets, ylabel, limit=False):
         f=Figure(figsize=(7,2.65),layout="constrained")
         ax=f.add_subplot()
+        width = .75 / len(sets)
         for n,(name,field) in enumerate(sets):
-            vals=[row[field] for row in overview]
-            ax.bar([i + .33*(n-.5) for i in range(7)],vals,.31,color=[BLUE,TEAL][n],label=name)
+            vals=[row[field] if row[field] is not None else float("nan") for row in overview]
+            ax.bar([i + width*(n-(len(sets)-1)/2) for i in range(7)],vals,width*.94,color=[TEAL,BLUE,"#D59137"][n],label=name)
         ax.set_xticks(range(7),book.LAYOUTS)
         ax.set_ylabel(ylabel,fontsize=9)
         ax.tick_params(labelsize=9)
         ax.set_axisbelow(True)
         ax.grid(axis="y",color="#E0E8EB")
         ax.spines[["top","right","left"]].set_visible(False)
-        ax.legend(frameon=False,fontsize=8,ncol=2,loc="lower center",bbox_to_anchor=(.5,1.01))
+        ax.legend(frameon=False,fontsize=8,ncol=len(sets),loc="lower center",bbox_to_anchor=(.5,1.01))
         if limit:
             ax.axhline(1,color=GOLD,linestyle="--")
         buffer=BytesIO()
@@ -320,8 +341,9 @@ def report(path,t,overview):
     heading("01     /     Engineering decision","NBC 105 calculation book",True)
     note("Use D/C for each action.","A value at or below one addresses the chosen limit only. Classify the action and verify its demand, capacity, material basis and performance objective before accepting it.")
     note("Form 46",f"{len(t['NLTHA windows'])} published short ULS windows. {inside['Inside']} inside the project limits, {inside['Over']} over and {inside['Incomplete']} incomplete. No full-record suite decision follows from these windows.")
-    graphic([("Earlier bars","Earlier D/C"),("Latest bars","Latest D/C")],"Peak project D/C",True)
-    note("Read by schedule.","The covered earthquakes differ. A smaller column in this figure cannot establish that a change in reinforcement or a damper was beneficial.")
+    counts = Counter(r["Bars"] for r in t["NLTHA windows"])
+    graphic([(f"{label} ({counts[k]})",k.title()+" D/C") for k,label in book.SCHEDULES.items()],"Peak project D/C",True)
+    note("Read by schedule.",f"The first {counts['original']} windows predate the main queue. The remaining {sum(counts.values())-counts['original']} include two later schedules. The earthquake sets differ, so peaks alone cannot establish a benefit from detailing or damping.")
     table(("Decision","Evidence required"),[
         ("Force-controlled","Protect shear, axial load paths, joints, connections, anchorage and collectors against the applicable force demands."),
         ("Deformation-controlled","Compare strain, rotation and shortening with substantiated cyclic limits for the actual detailing and load history."),
@@ -331,8 +353,16 @@ def report(path,t,overview):
 
     heading("02     /     Nonlinear evidence","What remains open")
     table(("Family","Independent action to verify"),[(k,v) for k,v in book.DECISIONS.items()],(1.39,5.38))
-    note("M2 Hector Mine YX, first window","The S4 X pier reached 1.38589 against the net RC shear reference. The project RC and jamb check peaked at 0.69711. S6 beam 469 reached 1.14728 on sampled transfer while hinge rotation peaked at 0.21928. Different actions and peak times require separate decisions.")
-    note("Frame cover","M1 beams 321, 641 and 287 have saved cover-cutoff ratios of 1.06897, 1.00209 and 1.03962. Inspect local damage and bar support even where the core passes. The beam 287 core ratio was 0.47029 at the cover peak.")
+    peaks = []
+    for name in ("Net RC", "Plate N-M-V", "Coupling transfer"):
+        rows = [r for r in t["Transfer review"] if r["Comparison"] == name and r["Reference ratio"] is not None]
+        high = max(rows, key=lambda r: r["Reference ratio"])
+        peaks.append(f"{name} {high['Reference ratio']:.5f} in {high['Layout']} {high['Interval']}, S{high['Storey']} ({len(rows)} windows)")
+    note("Transfer references",". ".join(peaks)+". Verify load paths separately from project limits.")
+    covers = [f"{r['Layout']} {r['Region'].split()[0]} {r['Location']} S{r['Storey']} at {r['Reference ratio']:.5f}"
+              for r in t["Native strains"] if r["Region"].endswith("cover") and r["Reference ratio"] >= 1]
+    note("Cover strain",f"{len(covers)} direct peak ratios at or above the unconfined cutoff. " +
+         ", ".join(covers[:4]) + ". Inspect local damage and bar restraint. See Native strains for separate core and web peaks.")
     note("Concrete","Uniform M45 is the cube grade. The model assigns 36 MPa to plain cover and webs. The confined core applies to the frame interaction model and the end-zone concrete law. The gross axial comparison uses 0.80[0.85 × 36(Ag − As) + 550As] in N for areas in mm².")
     note("Dampers","The project uses a Maxwell spring with Cd = 5,200 and α = 0.4. At 3,000 kN the dashpot speed is 0.253 m/s and the spring extends 8.28 mm. Check the assumed ±125 mm stroke and 3,000 kN rating with actual tests. The brace force path must also address at least the observed 8,570.63 kN tension and applicable capacity design actions.")
 
@@ -366,7 +396,26 @@ def report(path,t,overview):
     note("Combination","CQC = √(Σi Σj ρij Vi Vj). Preserve signed modal terms. Use max(1, VESM / VCQC) on forces under §7.5. For M0 X this is 1.27500. Displacements keep a §7.5 multiplier of 1.0. The separate drift amplification still applies.")
     note("Scope","Check E0 and both eccentricity signs independently. The linear models omit damper hosts. The device contribution needs nonlinear history evaluation. See MRSM modes, MRSM scaling and MRSM storeys.")
 
-    heading("06     /     Basis and further evidence","Before an overall acceptance decision")
+    heading("06     /     Arithmetic and system choice","How the system factors affect shear")
+    audit = t["Calculation audit"]
+    matched = sum(r["Arithmetic"] == "Matches" for r in audit)
+    note("Reconciliation",f"{matched} of {len(audit)} direction, limit state and eccentricity cases match. The arithmetic tolerances are 0.001 kN for forces and 0.000001 for periods in seconds and multipliers. Design acceptance stays open.")
+    note("Calculation audit","Review full gravity equilibrium, the sum of active weights, the Rayleigh calculation and the period cap. Compare Cd W with saved shear and the sum of floor forces. Use the saved CQC shear to check §7.5 force scaling and the separate displacement multiplier of one.")
+    note("Table 5-2","Row 20 assumes a dual system with a composite wall. Row 10 models the same wall category as a structural wall system. This comparison holds each saved period, weight and spectrum fixed and changes only ductility and overstrength.")
+    benchmark = t["System benchmark"]
+    table(("M0 case","Dual R / Ω","Wall R / Ω","Dual V, kN","Wall V, kN","ΔV, %"),
+          [(f"{r['State']} {r['Axis']}", f"{r['Dual R']:g} / {r['Dual Ω']:g}", f"{r['Wall R']:g} / {r['Wall Ω']:g}",
+            f"{r['Dual V (kN)']:,.2f}", f"{r['Wall V (kN)']:,.2f}", f"{r['Change (%)']:.3f}")
+           for r in benchmark if r["Layout"] == "M0"],(1.,1.15,1.12,1.32,1.32,.86))
+    note("Force benchmark","ULS uses C(T)W / (Rμ Ωu). SLS uses Cs(T)W / Ωs. Check frame capacity and system eligibility independently. Do not apply the percentage change to NLTHA demands, device ratings or member D/C.")
+    table(("Layout", "Original", "Earlier", "Latest", "Checks", "Verified division", "No operands"),
+          [(m, *[sum(r["Layout"] == m and r["Bars"] == k for r in t["NLTHA windows"]) for k in book.SCHEDULES],
+            sum(r["Layout"] == m for r in t["NLTHA checks"]),
+            *[sum(r["Layout"] == m and r["Arithmetic"] == k for r in t["NLTHA checks"]) for k in ("Matches","Summary only")])
+           for m in book.LAYOUTS],(.77,.85,.8,.8,.83,1.51,1.21))
+    note("Record identity","The first three counts are published short windows by installed reinforcement. The NLTHA windows sheet retains the original summary label and the installed table hash. A missing operand leaves the division blank.")
+
+    heading("07     /     Basis and further evidence","Before an overall acceptance decision")
     note("NBC 105:2025 §§1.2 and 9.3","Retain NBC minimum forces. Verify 3D behaviour, gravity, P–Δ, inherent torsion, hysteresis, degradation and damping. Use hazard-compatible paired components, the lower fitted factor for both and both axis permutations.")
     note("Records","Check the target C(T)/Ωu from Tn to √Rμ × T1 and the factor range 0.33–3. Check Δt ≤ min(record step, T1/100, Tn, 0.01 s). Evaluate full independent records. Below seven take maxima, above seven take means. Resolve exactly seven with the authority.")
     note("Drift","The printed §9.3.3.1 refers to §5.6. Numerical limits appear in §5.5.3 at 2.5% ULS and 0.6% SLS. Confirm the cross-reference. A short-window end displacement is not residual drift.")

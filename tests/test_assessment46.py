@@ -47,20 +47,20 @@ def test_screens_proxies_and_references(tables):
 def test_materials_and_direct_envelopes(tables):
     direct = tables["Native strains"]
     windows = tables["Window verification"]
-    assert len(direct)==264 and len(windows)==44
-    assert sum(x["States"] for x in windows)==112134
+    assert len(direct)==270 and len(windows)==45
+    assert sum(x["States"] for x in windows)==114136
     assert all(x["Panel mismatches"]==x["At onset"]==0 for x in windows)
     for region, expected, readings in (
-            ("Beam core",.540633,1161600), ("Column core",.179925,158400),
-            ("Boundary",.206667,253000), ("Web",.275126,451000),
-            ("Beam cover",1.068188,1161600), ("Column cover",.310008,158400)):
+            ("Beam core",.540633,1188000), ("Column core",.179925,162000),
+            ("Boundary",.206667,258750), ("Web",.275126,461250),
+            ("Beam cover",1.068188,1188000), ("Column cover",.310008,162000)):
         group = [x for x in direct if x["Region"]==region]
-        assert len({x["Run"] for x in group})==44
+        assert len({x["Run"] for x in group})==45
         assert sum(x["Readings"] for x in group)==readings
         assert max(x["Ratio"] for x in group)==pytest.approx(expected,abs=1.e-6)
         assert all(x["Ratio"]==pytest.approx(x["Compression"]/x["Limit"]) for x in group)
     fibres = tables["Frame fibres"]
-    assert len({(x["Run"],x["Member"],x["ID"]) for x in fibres})==52800
+    assert len({(x["Run"],x["Member"],x["ID"]) for x in fibres})==54000
     assert {(x["Layout"],str(x["ID"])) for x in fibres if x["Cover D/C"]>=1}=={
         ("M1","287"),("M1","641"),("M1","321")}
     for x in windows:
@@ -94,12 +94,12 @@ def test_mixed_panel_assignment_and_invalid_envelope():
 
 
 def test_extension_transfers_and_open_connections(tables):
-    assert len(tables["New pier checks"])==675 and len(tables["New coupling checks"])==300
+    assert len(tables["New pier checks"])==900 and len(tables["New coupling checks"])==400
     assert not {x["Run"] for x in tables["New pier checks"]} & {x["Run"] for x in tables["Wall and plate"]}
     for tab,key,over in (("New pier checks","RC ratio",13),("New pier checks","Plate ratio",0),
                          ("New coupling checks","Ratio",69)):
-        assert [r["Layout"]for r in tables[tab] if r[key]>1]==["M4"]*over
-    assert len(tables["Brace excursion"])==1724 and len(tables["FVD verification"])==460
+        assert [r["Layout"]for r in tables[tab] if r[key]>1]==["M4"]*over + (["M3"] if key=="RC ratio" else [])
+    assert len(tables["Brace excursion"])==1780 and len(tables["FVD verification"])==460
     assert len(tables["Joint layer fit"])==58 and len({x["Beam"]for x in tables["Joint layer fit"]})==28
     assert all(x["Acceptance"]=="Open" for x in tables["Connection studies"])
     assert max(x["Force D/C"] for x in tables["FVD verification"])==pytest.approx(.87665,abs=1e-5)
@@ -160,12 +160,12 @@ def test_cover_and_routing_study(tables):
 def test_signed_shear_and_interaction(tables):
     from components.ui import review55
     w = tables["Net RC shear"]
-    assert sum(r["Plate points"] for r in w)==563200
+    assert sum(r["Plate points"] for r in w)==576000
     assert max(r["Expected D/C"] for r in w)==pytest.approx(.759047)
     assert sum(r["Peak vs mean D/C"]>1 for r in w)==261
     assert not any(r["Plate ratio"]>1 and r["RC ratio"]>1 for r in w)
     transfer = tables["Shear transfer"]
-    assert len(transfer)==1014 and max(r["Bound 1.1Fy"] for r in transfer)==pytest.approx(.945062)
+    assert len(transfer)==1015 and max(r["Bound 1.1Fy"] for r in transfer)==pytest.approx(.945062)
     assert sum(r["Bound Fy"]>1 for r in transfer)==3
     p = tables["Plate interaction"]
     assert len(p)==23 and min(r["No shear D/C"] for r in p)>1
@@ -195,6 +195,26 @@ def test_cycles_and_motion_bounds(tables):
     assert all(r["Reconstructed (mm)"]<=r["Dashpot bound (mm)"] for r in devices)
     assert max(r["Bound D/C"] for r in devices)==pytest.approx(.4177046)
     levels = tables["Window stability"]
-    assert len({(r["Run"],r["Storey"],r["Axis"]) for r in levels})==2200
+    assert len({(r["Run"],r["Storey"],r["Axis"]) for r in levels})==2250
     assert max(r["At peak V index"] for r in levels)==pytest.approx(.035634,abs=1e-6)
     assert all(r["At peak V index"]<=r["Separate peak index"] for r in levels)
+
+
+def test_system_review_and_nbc_sensitivity(tables):
+    from collections import Counter
+    rows = [r for r in tables["Building review"] if r["Schedule"]!="Pending"]
+    assert len(rows)==45 and sum(r["Checks"] for r in rows)==1088
+    assert all(r["Design"]=="Open" and r["Project D/C"]<=1 for r in rows)
+    assert sum(r["Windows"] for r in tables["Transfer by schedule"])==45
+    damped = [r for r in rows if r["Layout"] in ("M2","M4","M6") and r["Bars"]=="latest"]
+    assert len(damped)==10 and all(r["FVD force D/C"] for r in damped)
+    for k,peak in (("Project D/C",.82374),("Net RC D/C",1.605591),("Plate N–M–V D/C",1.138676),("Transfer D/C",1.245201)):
+        assert max(r[k] for r in damped)==pytest.approx(peak,abs=1e-6)
+    transfer = tables["Shear transfer"]
+    assert max(r["Tight t at 1.1Fy"] for r in transfer)==pytest.approx(.9397953)
+    assert sum(r["Tight t at Fy"]>1 for r in transfer)==2
+    assert sum(r["Origin index at 1.1Fy"]>1 for r in tables["Plate interaction"])==1
+    diag = tables["Diagonal equilibrium"]
+    assert all(r["Lower ΔV kN"]<=r["Upper ΔV kN"]+1e-6 for r in diag)
+    assert Counter(r["Trigger screen"] for r in diag)=={"Above":4416,"Below":60,"Uncertain":24}
+    assert all(r["Gross trigger kN"]==pytest.approx(804.984472) for r in diag)

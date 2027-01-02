@@ -15,6 +15,7 @@ REPORT = sizes.REPORT.parents[1] / "NBC_BOOK"
 BOOK = "NBC_105_Calculations_M0-M6"
 STORE = ROOT / "docs/validation/20270102_NBC_BOOK"
 LAYOUTS = tuple(f"M{i}" for i in range(7))
+SCHEDULES = {"original": "Original · four legs", "earlier": "Earlier · six legs", "latest": "Latest · line bars"}
 TITLE = "47  NBC 105 Calculation Book"
 NOTICE = "Short ULS windows only  ·  Design acceptance open  ·  Full records and independent checks required"
 DECISIONS = {
@@ -60,20 +61,63 @@ def _optional(x):
     return None if x in ("", None) else float(x)
 
 
+def _recorders(data):
+    """Use only signed Form 46 summaries, without reopening model or recorder files."""
+    from components.ui import acceptance46 as archive, strain46
+    saved, piers, beams = archive._snapshot(data)
+    native = strain46._read(archive.STORE / "Native54.json.gz", data, archive._hash)
+    records = {}
+    published = sizes._unique_responses(data)
+    names = {row["table_sha"]: row["version"] for row in saved.values()}
+    for row in native["records"]:
+        key = row["run"]
+        version = names.get(row["table"])
+        if key in records or key not in published or version not in SCHEDULES.values():
+            raise ValueError("Duplicate, missing or unknown Form 46 schedule")
+        if (published[key]["bars"] != ("new" if version == SCHEDULES["latest"] else "earlier")
+                or key in saved and (row["table"], row["design"]) !=
+                (saved[key]["table_sha"], saved[key]["installed_sha"])):
+            raise ValueError("Member schedule differs from the published interval")
+        if row["mismatches"] or set(row["peaks"]) != set(strain46.LABELS):
+            raise ValueError("Incomplete native strain regions")
+        records[key] = dict(row, schedule=version)
+    extra_runs = set(records) - set(saved)
+    for page in native["transfers"]:
+        key = page["run"]
+        if key not in extra_runs or page["identity"] != records[key]["identity"]:
+            raise ValueError("Duplicate or mismatched additional transfer evidence")
+        extra_runs.remove(key)
+        for field, source, target, count in (("pier", "walls", piers, 225), ("beam", "beams", beams, 100)):
+            rows = page[source]
+            if len(rows) != count or len({r[field] for r in rows if r.get("run", key) == key}) != count:
+                raise ValueError("Incomplete transfer locations")
+            target.extend(dict(r, run=key) for r in rows)
+    if extra_runs or set(saved) - set(records):
+        raise ValueError("Missing matched recorder evidence")
+    return records, piers, beams
+
+
 def evidence(data):
     """Join matching motions and signed intervals. [REF docs/source/components/ui/nbc_book.py.md]"""
     from components.ui import run_checks
     pages = {}
     refs = run_checks._references(data, sizes.FOLDER.parent / "Runs", matched_pages=pages)
-    index = sizes._review_rows(data, sizes._rows(sizes.AUDITS / "Clock_Audit.csv"),
-                               sizes._rows(sizes.AUDITS / "Cover_Audit.csv"), refs)
+    records, piers, beams = _recorders(data)
+    index = sizes._review_rows(data, [], [], refs)
+    for key, rec in records.items():
+        # Native Concrete01 fibres replace the older estimate from section kinematics.
+        flags = []
+        for member in ("Beam", "Column"):
+            ratio, _, _, tag, level, *_ = rec["peaks"][f"{member} cover"]
+            if ratio >= 1:
+                flags.append(f"{member} {tag} S{level} cover {ratio:.5f}")
+        row, _, *review = index[key]
+        index[key] = row, flags, *review
     for row in run_checks.column_evidence(data):
         pages.setdefault(row["run"], {})["axial_use"] = {
             "demand": row["sample_force_kN"], "limit": row["sample_cap_kN"], "unit": "kN",
             "member": row["sample_column"], "storey": row["sample_storey"]}
-    verified = [r for r in refs if "review" in r]
-    return (index, pages, refs, run_checks._members(verified, "Piers.csv", "pier", 225),
-            run_checks._members(verified, "Coupling.csv", "beam", 100))
+    return index, pages, refs, piers, beams, records
 
 
 def nonlinear(layout, data=None, joined=None):
@@ -81,10 +125,10 @@ def nonlinear(layout, data=None, joined=None):
     if layout not in LAYOUTS:
         raise ValueError("Unknown layout")
     data = sizes.read(sizes.FOLDER) if data is None else data
-    index, pages, refs, piers, beams = evidence(data) if joined is None else joined
+    index, pages, refs, piers, beams, records = evidence(data) if joined is None else joined
     results = {r["run"]: r for r in sizes.by_run(data)}
     intervals, checks, families, travel, drifts, design = [], [], [], [], [], []
-    identities = {}
+    identities, strains = {}, []
     selected = [r for r in data["Response"] if r["layout"] == layout]
     for r in selected:
         key = r["run"]
@@ -92,22 +136,31 @@ def nonlinear(layout, data=None, joined=None):
             raise ValueError("Duplicate or ambiguous interval. Check the published data.")
         row = results[key]
         label = f"{r['event']} {r['direction']} · {r['part']}"
-        identities[key] = dict(Interval=label, Bars=row["bars"])
+        native = records.get(key)
+        bars = native["schedule"].split(" · ")[0].lower() if native else "unverified"
+        identities[key] = dict(Interval=label, Bars=bars)
         notice = sizes._review_notice([r], index)
-        critical = ("Loma Prieta", "Gorkha", "Kocaeli", "Gorkha", "Loma Prieta", "Gorkha", "Gorkha")
-        if row["bars"] == "earlier" and r["event"] == critical[LAYOUTS.index(layout)] and r["direction"] == "XY" and r["part"] == "1":
-            notice = notice.replace("reference page missing", "Original window · see Review 63")
+        if native:
+            for region, (ratio, value, limit, member, level, where, strength) in native["peaks"].items():
+                if not (limit > 0 and math.isclose(value / limit, ratio)):
+                    raise ValueError("Native strain calculation mismatch")
+                strains.append({**identities[key], "Region": region, "Reference ratio": ratio,
+                                "Compression": value, "Limit": limit, "Strength (MPa)": strength,
+                                "Location": member, "Storey": level, "Recorder": where.strip(" /")})
         screen = {"PASS": "Inside", "FAIL": "Over"}.get(row["result"], "Incomplete")
         intervals.append({**identities[key], "Start (s)": float(r["start_s"]), "Window (s)": float(r["length_s"]),
                           "D/C": row["use"], "Member": row["member"], "Screen": screen,
                           "Independent review": notice or "No flags in matched data",
-                          "Acceptance": "Open", "Storey": row["storey"]})
+                          "Acceptance": "Open", "Storey": row["storey"],
+                          "Schedule": SCHEDULES.get(bars, "Pending independent review"),
+                          "Published bars": row["bars"], "Tables SHA256": native["table"] if native else None,
+                          "Run": key})
         for axis in "XY":
             drift = float(r[f"drift_{axis}_percent"])
             drifts.append({**identities[key], "Axis": axis, "Peak (%)": drift, "ULS limit (%)": 2.5,
                            "Drift D/C": drift / 2.5, "Storey": int(r[f"drift_{axis}_storey"]),
                            "Roof (mm)": float(r[f"top_{axis}_mm"]), "Base shear (kN)": float(r[f"base_shear_{axis}_kN"])})
-    for bars in ("earlier", "latest"):
+    for bars in SCHEDULES:
         chosen = [r for r in selected if identities[r["run"]]["Bars"] == bars]
         if not chosen:
             continue
@@ -166,7 +219,8 @@ def nonlinear(layout, data=None, joined=None):
                              "Over 1": sum(float(r[value]) > 1 for r in cases) if cases else None,
                              "Locations": len(cases), "Evidence": "Separate diagnostic" if high else "No matched set"})
     coverage = []
-    for bars, event in sorted({(identities[r["run"]]["Bars"], r["event"]) for r in selected}):
+    for bars, event in sorted({(identities[r["run"]]["Bars"], r["event"]) for r in selected
+                               if identities[r["run"]]["Bars"] in SCHEDULES}):
         group = [r for r in selected if r["event"] == event and identities[r["run"]]["Bars"] == bars]
         axes = {r["direction"] for r in group}
         if axes - {"XY", "YX"}:
@@ -178,13 +232,73 @@ def nonlinear(layout, data=None, joined=None):
                          "Orientation coverage": "Missing " + ", ".join(missing) if missing else "Both in short windows",
                          "Suite evaluation": "Open. Full histories required for this schedule."})
     return {"Member limits": families, "NLTHA windows": intervals, "Motion coverage": coverage, "Drift and shear": drifts,
-            "Transfer review": transfer,
+            "Transfer review": transfer, "Native strains": strains,
             "NLTHA checks": checks, "References": supplemental, "FVD demand": travel, "Linear checks": design}
+
+
+def _reconcile(t):
+    """Check frozen arithmetic by state and direction. No change to stiffness or analysis."""
+    full, = (r for r in t["Gravity"] if r["Case"] == "D + L")
+    gravity = full["Reaction (kN)"] - sum(full[k] for k in ("Dead (kN)", "Live ex roof (kN)", "Roof (kN)"))
+    floors = t["Seismic weights"]
+    if len(floors) != 25 or {r["Storey"] for r in floors} != set(range(1, 26)):
+        raise ValueError("Missing or repeated active floor")
+    weight = sum(r["Dead (kN)"] + .3 * r["Other live (kN)"] + .6 * r["Storage (kN)"] for r in floors)
+    audit, systems = [], []
+    for f in t["ESM factors"]:
+        state, axis = f["State"], f["Axis"]
+        def select(key):
+            return [r for r in t[key] if (r["State"], r["Axis"]) == (state, axis)]
+
+        p, = select("Periods")
+        steps, esm, scales = select("Rayleigh steps"), select("ESM storeys"), select("MRSM scaling")
+        if any(sorted(r["Storey"] for r in seq) != list(range(1, 26)) for seq in (steps, esm)):
+            raise ValueError("Incomplete Rayleigh or ESM distribution")
+        tr = 2 * math.pi * math.sqrt(sum(r["W (kN)"] * (r["d (mm)"] / 1000) ** 2 for r in steps) /
+                                     (9.81 * sum(r["F (kN)"] * r["d (mm)"] / 1000 for r in steps)))
+        adopted = min(tr, 1.25 * p["Empirical (s)"])
+        if state == "ULS":
+            dual, wall = (3.5, 1.4), (3., 1.3)
+        elif state == "SLS":
+            dual, wall = (1., 1.2), (1., 1.15)
+        else:
+            raise ValueError("Unknown NBC limit state")
+        if (f["Ductility"], f["Overstrength"]) != dual:
+            raise ValueError("Review Table 5-2 system factors before comparing")
+        coefficient = f["C or Cs"] / math.prod(dual)
+        base = coefficient * weight
+        alternative = f["C or Cs"] / math.prod(wall) * weight
+        systems.append({"State": state, "Axis": axis, "Period (s)": f["Period (s)"], "W (kN)": weight,
+                        "C or Cs": f["C or Cs"], "Dual R": dual[0], "Dual Ω": dual[1],
+                        "Dual Cd": coefficient, "Dual V (kN)": base, "Wall R": wall[0], "Wall Ω": wall[1],
+                        "Wall Cd": alternative / weight, "Wall V (kN)": alternative,
+                        "Change (kN)": alternative - base, "Change (%)": 100 * (alternative / base - 1),
+                        "Basis": "Table 5-2 rows 20 and 10. Fixed classification inputs except R and Ω. "
+                                 "Confirm independent frame capacity. Force comparison only."})
+        if len(scales) != 3 or len({r["Eccentricity"] for r in scales}) != 3:
+            raise ValueError("Incomplete MRSM eccentricity set")
+        for scale in scales:
+            cqc = scale["Saved CQC (kN)"]
+            ratio = max(1., base / cqc)
+            delta = {"Gravity Δ (kN)": gravity, "W Δ (kN)": weight - f["W (kN)"],
+                     "Rayleigh Δ (s)": tr - p["Rayleigh (s)"], "Adopted Δ (s)": adopted - f["Period (s)"],
+                     "Cd W Δ (kN)": base - f["Saved (kN)"],
+                     "ΣFi Δ (kN)": sum(r["Force (kN)"] for r in esm) - base,
+                     "CQC Δ (kN)": scale["CQC (kN)"] - cqc,
+                     "MRSM V Δ (kN)": cqc * ratio - scale["Scaled shear (kN)"],
+                     "Displacement factor Δ": scale["Displacement factor"] - 1}
+            # Numerical tolerances only. The material capacities and code limits are independent.
+            matched = all(abs(x) <= (.001 if "(kN)" in k else 1e-6) for k, x in delta.items())
+            audit.append({"State": state, "Axis": axis, "Eccentricity": scale["Eccentricity"],
+                          "Arithmetic": "Matches" if matched else "Inspect", "Force factor": ratio,
+                          "V (kN)": base, "Saved CQC (kN)": cqc, **delta})
+    return {"Calculation audit": audit, "System benchmark": systems}
 
 
 def tables(layout, data=None, joined=None):
     """Supply the viewer and exports with identical rows. [REF docs/source/components/ui/nbc_book.py.md]"""
-    return {**nonlinear(layout, data, joined), **linear(layout)}
+    frozen = linear(layout)
+    return {**nonlinear(layout, data, joined), **_reconcile(frozen), **frozen}
 
 
 def policy():

@@ -12,13 +12,17 @@ from components.ui import nbc_book as book
 
 TEAL, BLUE, GOLD = "#07566b", "#2875a7", "#ac5018"
 DEFAULTS = {"Member limits": "D/C", "NLTHA checks": "D/C", "NLTHA windows": "D/C", "References": "Reference ratio",
+            "Native strains": "Reference ratio", "Calculation audit": "Force factor", "System benchmark": "Dual V (kN)",
             "Drift and shear": "Peak (%)", "Linear checks": "D/C", "FVD demand": "Force D/C",
             "Transfer review": "Reference ratio", "Motion coverage": "Windows",
             "Seismic weights": "W (kN)", "Periods": "Adopted (s)", "Rayleigh steps": "d (mm)",
             "ESM storeys": "Shear (kN)", "MRSM storeys": "Shear (kN)",
             "MRSM modes": "Cumulative (%)", "ESM factors": "Base shear (kN)", "Gravity": "Applied (kN)"}
-FILTERS = ("Bars", "State", "Axis", "Eccentricity", "Method", "Interval")
+FILTERS = ("Bars", "State", "Axis", "Eccentricity", "Method", "Interval", "Region")
 HINTS = {"Member limits": "Peak by installed bar schedule. Select a row to read the design checks still needed.",
+         "Native strains": "Direct material peaks can occur at different times and locations. Use cover or web limits outside confinement.",
+         "Calculation audit": "Arithmetic only. Inspect differences beyond 0.001 kN or 0.000001 for time in seconds and factors.",
+         "System benchmark": "NBC Table 5-2 rows 20 and 10 at fixed weight, spectrum and period. Confirm system eligibility separately.",
          "NLTHA windows": "One paired ULS interval per row. Parts and swaps are not independent earthquakes.",
          "FVD demand": "Peaks can belong to different devices. Force and displacement are separate checks.",
          "Periods": "Compare the empirical cap, saved static Rayleigh period and modal period separately.",
@@ -164,9 +168,9 @@ class Viewer:
         for key in FILTERS:
             options = list(dict.fromkeys(str(r[key]) for r in self.source if key in r and r[key]))
             if len(options) > 1:
-                box = self.combo(self.filters, key, 22 if key == "Interval" else 9, self.fill, ["All", *options])
+                box = self.combo(self.filters, key, {"Interval": 24, "Region": 14, "Bars": 11}.get(key, 9), self.fill, ["All", *options])
                 self.filter_boxes[key] = box
-                if key in ("State", "Axis", "Eccentricity"):
+                if key in ("State", "Axis", "Eccentricity") and self.section.get() not in ("Calculation audit", "System benchmark"):
                     box.set(next((x for x in ("ULS", "X", "E0") if x in options), options[0]))
         columns = list(self.source[0]) if self.source else []
         numeric = [k for k in columns if any(isinstance(r.get(k), (int, float)) for r in self.source)]
@@ -186,7 +190,8 @@ class Viewer:
         self.grid.delete(*self.grid.get_children())
         self.rows = [r for r in self.source if all(box.get() in ("All", str(r.get(k))) for k, box in self.filter_boxes.items())]
         for i, r in enumerate(self.rows):
-            over = any((k.endswith("D/C") or k == "Reference ratio") and isinstance(v, (int, float)) and v > 1 for k, v in r.items())
+            over = r.get("Arithmetic") == "Inspect" or any(
+                (k.endswith("D/C") or k == "Reference ratio") and isinstance(v, (int, float)) and v > 1 for k, v in r.items())
             self.grid.insert("", "end", iid=str(i), values=[formatted(v) for v in r.values()],
                              tags=("over" if over else "odd" if i % 2 else "even",))
         hint = HINTS.get(self.section.get(), "Scroll across for all columns. Select a row for its values and calculation basis.")
@@ -220,7 +225,14 @@ class Viewer:
         else:
             horizontal = self.section.get() in ("Seismic weights", "ESM storeys", "MRSM storeys", "Rayleigh steps")
             mode = self.section.get() == "MRSM modes"
-            if horizontal or mode:
+            if self.section.get() == "System benchmark" and field in ("Dual V (kN)", "Wall V (kN)"):
+                for offset, column, color, label in ((-.18, "Dual V (kN)", TEAL, "Dual · row 20"),
+                                                       (.18, "Wall V (kN)", BLUE, "Wall · row 10")):
+                    ax.bar([i + offset for i in range(len(rows))], [r[column] for r in rows], .35, color=color, label=label)
+                ax.set_xticks(range(len(rows)), [f"{r['State']} {r['Axis']}" for r in rows])
+                ax.set_ylabel("Base shear (kN)")
+                ax.legend(fontsize=8, ncol=2)
+            elif horizontal or mode:
                 groups = {}
                 for r in rows:
                     groups.setdefault(" ".join(str(r[k]) for k in ("State", "Axis", "Eccentricity") if k in r), []).append(r)
@@ -233,10 +245,11 @@ class Viewer:
                     ax.axhline(90, color=GOLD, linestyle="--")
                 ax.set(xlabel="Mode" if mode else field, ylabel=field if mode else "Storey")
             else:
-                labels = [" · ".join(str(r[k]) for k in ("Bars", "Earthquake", "Member", "Interval") if k in r) or
-                          str(r.get("Interval", "")) or " ".join(str(r[k]) for k in ("State", "Axis") if k in r)
+                labels = [" · ".join(str(r[k]) for k in ("Bars", "Earthquake", "Member", "Interval", "Region") if k in r) or
+                          " ".join(str(r[k]) for k in ("State", "Axis", "Eccentricity") if k in r)
                           or str(i+1) for i, r in enumerate(rows)]
-                ax.bar(range(len(rows)), [r[field] for r in rows], color=[BLUE if r.get("Bars") == "earlier" else TEAL for r in rows])
+                colors = {"original": "#74588f", "earlier": BLUE, "unverified": GOLD}
+                ax.bar(range(len(rows)), [r[field] for r in rows], color=[colors.get(r.get("Bars"), TEAL) for r in rows])
                 if len(rows) <= 24:
                     ax.set_xticks(range(len(rows)), labels, rotation=28, ha="right", fontsize=7)
                 else:

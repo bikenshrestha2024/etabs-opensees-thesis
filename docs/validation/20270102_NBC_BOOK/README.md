@@ -4,29 +4,36 @@
 
 ## Scope of this edition
 
-The 2 January 2027 edition uses main at `f07d227f298b`. The [published summaries](../20261231_FINAL_RUNS/QuickResults/Sizes) cover seven initial short windows and 32 further windows. This gives 39 interval rows. The live controller counts the 126 subsequent jobs separately. The evidence here excludes pending uploads, running cases and other unpublished analyses.
+Board 56 uses the [published summaries](../20261231_FINAL_RUNS/QuickResults/Sizes) at `b9c5acc50` through M3 Hector Mine YX part 2. There are 45 short intervals, comprising seven original windows and 38 later windows. The main queue counts the later windows separately. The source identities come from the [Form 46 archive](../20270102_FORM46). Pending publications and running cases are outside this edition.
 
 | Evidence | Result | Interpretation |
 |---|---:|---|
-| Project checks | 942 | Each is within its specified project limit for the saved window. |
-| Reproduced ratios | 715 | Saved demand divided by saved limit agrees at the published precision. Includes 39 axial checks. Normalized operands cannot independently verify the denominator. |
-| Summary only | 227 | Insufficient published operands for direct division. |
-| Earlier bars | 0.87665 | M2 Kocaeli XY, damper comparison. |
-| Latest bars | 0.82374 | M2 Hector Mine YX part 1, storey 13. Design force 2,471.21 kN divided by assumed 3,000 kN. |
-| References above one | 210 | From 32 matched pages. Do not count these as 210 failed members or discard them. |
-| Peak net RC comparison | 1.60899 | M0 Northridge XY, storey 7. Verify shear allocation between RC, jambs and plate. |
+| Project checks | 1,088 | Each is within its specified project limit for the saved window. M3 Hector Mine YX part 2 peaks at 0.56240 for shear walls. |
+| Reproduced ratios | 845 | Saved demand divided by saved limit agrees at the published precision, including 41 axial checks. Normalized operands cannot independently verify the denominator. |
+| Summary only | 243 | Insufficient published operands for direct division. |
+| Original four-leg schedule | 0.87665 | Seven windows. M2 Kocaeli XY, damper comparison. |
+| Earlier six-leg schedule | 0.85349 | Twelve windows. M3 Chi-Chi YX, shear wall comparison. |
+| Latest line bars | 0.82374 | Twenty-six windows. M2 Hector Mine YX part 1, storey 13. Design force 2,471.21 kN divided by assumed 3,000 kN. |
+| References above one | 239 | From 38 matched pages. These are action references with separate checks and can repeat across windows. |
+| Peak net RC comparison | 1.70484 | M3 Gorkha XY, storey 6, original bars. Verify shear allocation between RC, jambs and plate. |
 | Plate N–M–V comparison | 1.21644 | M5 Northridge XY, storey 1. Check the interaction model and transfer. |
 | Coupling transfer comparison | 1.31178 | M3 Chi-Chi YX, storey 6, beam 469 with the earlier schedule. |
 | Peak linear family check | 0.9792 | M2 beam 822 at 36 m, ESM SLS. |
 
-Three M1 cover crossings still require damage and restraint review. Verify the brace force path, plate anchorage, transfer through the wall openings and damper qualification. The project comparisons establish no full-record decision or approval. Material laws in the nonlinear model and reference stresses for linear design are distinct. Do not increase a brittle resistance because a core fibre is confined.
+The 270 native rows separate beam and column cores and covers, wall boundaries and webs. Direct M1 cover ratios of 1.04009 at beam 287, 1.00268 at 641 and 1.06819 at 321 supersede earlier kinematic estimates. Inspect local damage and bar restraint. All 45 windows have separate transfer diagnostics for 225 piers and 100 coupling beams per window. Verify the brace force path, plate anchorage, transfer through the wall openings and damper qualification. These short windows establish no full-record decision or approval.
+
+## Calculation audit and system eligibility
+
+The 84 checks cover seven layouts, both limit states, two directions and three eccentricities. Full gravity, active weight, Rayleigh and adopted periods, ESM force distribution and MRSM force scaling reconcile to the saved values within 0.001 kN or 0.000001 for periods in seconds and multipliers. These are arithmetic tolerances. Base shear from modal combination is checked against the saved CQC value. The separate displacement multiplier remains one.
+
+The [NBC 105:2025 code](https://ebps.kathmandu.gov.np/UploadFiles/NBC_105_2025_Sesmic_Design.pdf) gives system coefficients in Table 5-2 and force equations in §§6.1–6.2. Holding the spectrum, weight and adopted period fixed, replacing row 20 dual-system factors with row 10 composite-wall factors increases the ESM benchmark by 25.641% ULS and 4.348% SLS. For M0 X at ULS the comparison is 29,521.835 versus 37,091.536 kN. The dual-system assumption still requires independent verification of the moment frame. Neither force percentage is a multiplier for NLTHA results.
 
 ## Reproduction and integrity
 
 - The linear snapshots contain the derived tables for 25 storeys in each of seven layouts. The build compares elastic case identities, wall dimensions, weights, Rayleigh periods, gravity reactions, 378 saved combinations, 700 ESM rows, 2,688 E0 modal rows and 2,100 MRSM storey rows. MRSM recombines signed modal forces with equal damping and checks 84 force scaling cases. Model/source equivalence beyond the recorded identities needs independent confirmation.
 - Run `python docs/validation/20270102_NBC_BOOK/build_book.py <staging-directory> --snapshot` only where the saved elastic cases and model views are installed. Compare the seven deterministic gzip files with Manifest.json. Views.json records the 14 Studio files and seven Revit IFC member views. Neither raw accelerograms nor private analysis folders belong in this chapter.
 - Run `python docs/validation/20270102_NBC_BOOK/build_book.py <staging-directory>` to prepare the Office pair from installed snapshots and published nonlinear files. Inspect the dated examples and source checks before publishing another edition. Do not replace a newer edition. The shared report index verifies both files. Form 47 reads the current published nonlinear summary and does not open any workers.
-- Office check for this edition used Excel recalculation on 30 sheets with 32,867 formulas. All 87,733 numeric entries in the 28 calculation and review tables matched the saved projections within absolute or relative tolerance of 1e−7. The workbook is an audit of the fixed case. Changing a formula input does not recompute the underlying analysis, snapshots or curated summary. Word rendered six pages.
+- The workbook and seven Word chapters use the same published summary and verified linear tables as Form 47. Formula inputs do not recompute the underlying analysis, snapshots or curated summary. The stored schedules are linked by table identity, as the published label “earlier” covers both original and earlier reinforcement.
 
 ## Source notes
 

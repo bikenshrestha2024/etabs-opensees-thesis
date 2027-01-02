@@ -11,6 +11,14 @@ LABELS = {"Beam core":"beam_core", "Beam cover":None, "Column core":"column_core
           "Column cover":None, "Boundary":"wall_core", "Web":"wall_core"}
 
 
+def extension(folder):
+    """Read the M3 increment without replaying any earlier interval. [REF docs/source/components/ui/strain46.py.md]"""
+    raw = (folder/"Update56.json.gz").read_bytes()
+    if hashlib.sha256(raw).hexdigest() != "4181d19949126755fe7181442b8b1f24f9654295dbc8c730d3447707464f8a0d":
+        raise ValueError("Hector Mine M3 transfer archive changed")
+    return json.loads(gzip.decompress(raw))
+
+
 def _read(path, data, fingerprint):
     raw = path.read_bytes()
     if hashlib.sha256(raw).hexdigest()!=HASH:
@@ -20,6 +28,12 @@ def _read(path, data, fingerprint):
     subset = {k:[r for r in data[k] if r["run"] in names] for k in ("Response","Checks","Dampers")}
     if len(names)!=44 or len(obj["records"])!=44 or fingerprint(subset)!=obj["summary"]:
         raise ValueError("Native summary or run identity changed")
+    more = extension(path.parent)
+    run = more["native"]["run"]
+    if run in names or fingerprint({k:[r for r in data[k] if r["run"]==run] for k in subset})!=more["summary"]:
+        raise ValueError("Hector Mine summary identity changed")
+    obj["records"].append(more["native"])
+    obj["transfers"].append(more["transfer"])
     return obj
 
 
@@ -68,7 +82,7 @@ def coupling_row(x):
 def _transfer(obj, by_run, saved):
     from components.ui import transfer_walls
     ids = {r["run"]:r["identity"] for r in obj["records"] if r["run"] not in saved}
-    if len(ids)!=3 or Counter(r["run"] for r in obj["transfers"])!=Counter(ids.keys()):
+    if len(ids)!=4 or Counter(r["run"] for r in obj["transfers"])!=Counter(ids.keys()):
         raise ValueError("Unexpected additional transfer runs")
     piers, openings = [], []
     for r in obj["transfers"]:
