@@ -1,6 +1,6 @@
 # Finished nonlinear runs of the Trial 3 (final sizes) building
 
-**43 of 126 short intervals are finished.** Every deciding check of all finished runs is met.
+**44 of 126 short intervals are finished.** Every deciding check of all finished runs is met.
 
 Each run has its own page with values, checks, code clauses, figures and data. The list is made again after every finished run. [Table as CSV](../Runs.csv).
 
@@ -49,3 +49,4 @@ Each run has its own page with values, checks, code clauses, figures and data. T
 | [M6 Hector Mine YX part 2](042_M6_Hector_Mine_YX_2/README.md) | 178, 372 | 0.22, 0.47 | 36.0, 37.2 | **0.53** | Dampers: force over the rating, with margins |
 | [M0 Hector Mine XY part 1](043_M0_Hector_Mine_XY/README.md) | 304, 578 | 0.43, 0.86 | 60.1, 64.5 | **0.68** | Columns: bending in both directions with axial force over the confined strength |
 | [M1 Hector Mine XY part 1](044_M1_Hector_Mine_XY/README.md) | 313, 594 | 0.45, 0.90 | 59.2, 68.3 | **0.66** | Columns: bending in both directions with axial force over the confined strength |
+| [M2 Hector Mine XY part 1](045_M2_Hector_Mine_XY/README.md) | 303, 572 | 0.43, 0.86 | 59.5, 64.9 | **0.80** | Dampers: force over the rating, with margins |

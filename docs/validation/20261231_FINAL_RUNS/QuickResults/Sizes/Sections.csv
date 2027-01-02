@@ -99,3 +99,5 @@ OutriggerBeamsT3_M6_Hector-Mine_YX_ULS_2,M6,Hector Mine,YX,2,coupling_signed,0.8
 OutriggerBeamsT3_M6_Hector-Mine_YX_ULS_2,M6,Hector Mine,YX,2,wall_section,0.54432,0.40214,1,X12_Z0-2.5_X6-8@0,3.46,43412.2,863.7,-4215.1,0.56324,1,X12_Z0-2.5_X6-8@0,3.46,43412.2,863.7,-4215.1
 OutriggerBeamsT3_M1_Hector-Mine_XY_ULS_1,M1,Hector Mine,XY,1,coupling_signed,1.07985,1.09491,2,596,2.8,827.9,-5185.3,-32.4,,,,,,,
 OutriggerBeamsT3_M1_Hector-Mine_XY_ULS_1,M1,Hector Mine,XY,1,wall_section,0.87352,0.96128,1,X12_Z0-2.5_X6-8@0,2.78,62612.9,2983.2,-11905.4,0.92322,1,X6_Z0-2.5_X16-18@0,2.78,-34983.2,2924.3,-9428.2
+OutriggerBeamsT3_M2_Hector-Mine_XY_ULS_1,M2,Hector Mine,XY,1,coupling_signed,1.06196,1.10105,2,596,2.82,640.0,-5185.3,-26.2,,,,,,,
+OutriggerBeamsT3_M2_Hector-Mine_XY_ULS_1,M2,Hector Mine,XY,1,wall_section,0.85238,0.89114,1,X6_Z0-2.5_X16-18@0,1.78,57862.9,-3485.3,13622.0,0.88151,1,X6_Z0-2.5_X16-18@0,1.78,57862.9,-3485.3,13622.0
