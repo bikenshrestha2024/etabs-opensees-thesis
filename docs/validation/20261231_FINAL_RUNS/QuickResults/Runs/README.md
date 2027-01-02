@@ -1,6 +1,6 @@
 # Finished nonlinear runs of the Trial 3 (final sizes) building
 
-**30 of 126 short intervals are finished.** Every deciding check of all finished runs is met.
+**31 of 126 short intervals are finished.** Every deciding check of all finished runs is met.
 
 Each run has its own page with values, checks, code clauses, figures and data. The list is made again after every finished run. [Table as CSV](../Runs.csv).
 
@@ -36,3 +36,4 @@ Each run has its own page with values, checks, code clauses, figures and data. T
 | [M6 Northridge XY part 1](028_M6_Northridge_XY/README.md) | 381, 766 | 0.57, 1.03 | 62.9, 67.7 | **0.75** | Dampers: force over the rating, with margins |
 | [M0 Hector Mine YX part 1](029_M0_Hector_Mine_YX/README.md) | 357, 401 | 0.56, 0.61 | 69.5, 64.6 | **0.72** | Shear walls: residual shear in RC and jamb links over the RC reference |
 | [M1 Hector Mine YX part 1](030_M1_Hector_Mine_YX/README.md) | 355, 406 | 0.55, 0.62 | 68.8, 65.3 | **0.69** | Shear walls: residual shear in RC and jamb links over the RC reference |
+| [M2 Hector Mine YX part 1](031_M2_Hector_Mine_YX/README.md) | 350, 393 | 0.54, 0.60 | 68.9, 64.2 | **0.82** | Dampers: force over the rating, with margins |
