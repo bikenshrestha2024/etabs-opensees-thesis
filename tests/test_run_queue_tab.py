@@ -28,6 +28,7 @@ def test_filters_keep_the_chosen_runs():
     assert pick() == ["M0", "M1", "M2", "M3", "M4", "M5"]
     assert pick(event="Kobe", direction="XY") == ["M4", "M5"]
     assert pick(show="Remaining") == ["M1", "M2", "M3", "M4", "M5"] and pick(show="Finished") == ["M0"] and pick(show="Running") == ["M1"]
+    assert rq.shown(ROWS[0], bars="latest", have="latest") and not rq.shown(ROWS[0], bars="earlier", have="latest") and rq.shown(ROWS[0], bars="All", have="earlier")
     assert pick(layout="M3") == ["M3"] and pick(event="All", direction="All", layout="All", show="All runs") == ["M0", "M1", "M2", "M3", "M4", "M5"]
 
 
@@ -72,6 +73,7 @@ def test_the_earthquake_names_both_components_in_their_direction():
     assert xy["Record in X"] == yx["Record in Y"] and xy["Record in Y"] == yx["Record in X"] and xy["Record in X"] != xy["Record in Y"]
     assert "34.875 to 38.875 s" in yx["Calculated seconds"] and "g" in yx["Largest acceleration in X"]
     assert "2 of 2" in {r[1]: r[2] for r in rq.earthquake_rows("Hector Mine", "YX", 2)}["Calculated seconds"]
+    assert yx["Scale factor taken"].startswith("1.00 in X and in Y") and xy["Mean of record / NBC target in X"] == yx["Mean of record / NBC target in Y"] == "1.017"
 
 
 CONFIG = dict(dt_s=.0025, convergence_tolerance=1e-7, inherent_damping_ratio=.025, coupling_beam_hinge_pinching="TESTED", coupling_beam_hinge_stiffness_factor=20.,
@@ -142,6 +144,11 @@ def test_the_tab_fills_and_its_buttons_write_the_order(tmp_path, monkeypatch):
         tab.values["Earthquake"].set("Chi-Chi")
         tab.fill()
         assert len(tab.table.get_children()) == 3
+        assert set(tab.bar_sets) == {r["name"] for r in ROWS}
+        monkeypatch.setattr(rq, "bars", lambda root, r: "latest" if r["layout"] == "M1" else "earlier")
+        tab.values["Bars"].set("latest")
+        tab.reload()
+        assert [tab.table.item(k)["values"][1] for k in tab.table.get_children()] == ["M1"]
     finally:
         root.destroy()
 

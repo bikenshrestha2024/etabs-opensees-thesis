@@ -512,7 +512,7 @@ def monitor(parent, outputs, *, selected=None, show_gorkha=False, show_dampers=F
     from components.ui.studio_damped_nltha import COLUMNS, result_row
     from components.ui.studio_hibernate import add_hibernate_button
     from components.ui.output_folder import open_folder
-    from components.ui import damper_review, member_details_tab, run_queue, run_checks, size_results, table_filters, trial_comparison, trial_review, trial_sizes, trial_gorkha, trial_evidence62
+    from components.ui import damper_results, damper_review, member_details_tab, response_curves, run_queue, run_checks, size_results, table_filters, trial_comparison, trial_review, trial_sizes, trial_gorkha, trial_evidence62
 
     if parent is not None:
         owner = parent.winfo_toplevel()
@@ -562,6 +562,8 @@ def monitor(parent, outputs, *, selected=None, show_gorkha=False, show_dampers=F
     book.add(members.box, text="  Members · strengths, bars, curves  ")
     results = size_results.SizeResults(book, outputs)
     book.add(results.box, text="  Results · final sizes  ")
+    curves = response_curves.ResponseCurves(book, outputs, sizes.pool)
+    book.add(curves.box, text="  NLTHA curves and values  ")
     old = ttk.Notebook(book)                                                  # other sizes, kept as a record apart from the building of today
     gorkha = trial_gorkha.Members(old, outputs, sizes.pool)
     old.add(gorkha.box, text="  M5 Gorkha XY · earlier sizes  ")
@@ -571,14 +573,14 @@ def monitor(parent, outputs, *, selected=None, show_gorkha=False, show_dampers=F
     old.add(trial_evidence62.panel(old, current=False), text="  Review 62 · first five intervals  ")
     findings = damper_review.ReviewPanel(book, outputs)
     joints = run_checks.RunChecks(book, outputs, "Interaction and joints")
-    devices = run_checks.RunChecks(book, outputs, "Dampers")
+    devices = damper_results.DamperResults(book, outputs, sizes.pool)
     for box, text in ((findings.box, "Member review"), (joints.box, "Interaction and joints"), (devices.box, "Dampers M2 / M4 / M6"), (comparison.box, "All running trials"),
                       (split, "Progress and individual sizes"), (old, "Earlier trials")):
         book.add(box, text=f"  {text}  ")
     split.add(panel, weight=1)
     split.add(sizes.box, weight=3)
     cols = ("Case", "Pair", "Dir", "Status", "Time s", "Worker", "Pace", "Left h", "Member checks")
-    filters = table_filters.Filters(panel, ("Layout", "Earthquake", "Direction", "Building", "Status"), lambda: fill())
+    filters = table_filters.Filters(panel, ("Layout", "Earthquake", "Direction", "Bars", "Building", "Status"), lambda: fill())
     filters.box.pack(anchor="w", pady=(4, 4))
     grid = ttk.Treeview(panel, columns=cols, show="headings", height=7, selectmode="browse")
     for column, size in zip(cols, (160, 100, 45, 135, 118, 144, 124, 58, 280)):
@@ -633,7 +635,8 @@ def monitor(parent, outputs, *, selected=None, show_gorkha=False, show_dampers=F
     win.show_gorkha_checks = show_gorkha_checks
     win.show_dampers = lambda: book.select(devices.box)
     win.show_progress = lambda: book.select(split)
-    win.queue_table, win.review_panel, win.progress_table, win.progress_filters = queue_tab.table, findings, grid, filters
+    win.queue_table, win.review_panel, win.progress_table, win.progress_filters, win.progress_rows = queue_tab.table, findings, grid, filters, listed
+    win.show_curves = lambda: book.select(curves.box)
     win.show_queue = lambda: book.select(queue_tab.box)
     win.show_members = lambda: book.select(members.box)
     win.show_member_review = lambda: book.select(findings.box)
@@ -642,7 +645,7 @@ def monitor(parent, outputs, *, selected=None, show_gorkha=False, show_dampers=F
     def marked():
         """The run that is marked on the open tab, by the name of its run folder."""
         tab = book.select()
-        for box, read in ((queue_tab.box, lambda: (queue_tab.focus() or {}).get("name")), (members.box, members.run), (results.box, results.chosen), (findings.box, findings.run),
+        for box, read in ((queue_tab.box, lambda: (queue_tab.focus() or {}).get("name")), (members.box, members.run), (results.box, results.chosen), (curves.box, curves.chosen), (findings.box, findings.run),
                           (joints.box, joints.chosen), (devices.box, devices.chosen), (comparison.box, lambda: next((Path(p).parent.name for p in comparison.labels), None))):
             if tab == str(box):
                 return read()
@@ -775,10 +778,13 @@ def monitor(parent, outputs, *, selected=None, show_gorkha=False, show_dampers=F
                 row["Member checks"] = "Incomplete · no review" if interrupted else reports.label(saved)
                 tag = "warning" if interrupted or mode.startswith("Keep") else "live" if mode else ""
                 plan, layout = saved["card"].get("plan") or {}, saved["card"].get("layout", "")
-                rows.append(dict(key=str(saved["folder"]), cells=tuple(row.get(c, "") for c in cols), tag=tag, Layout=layout, Earthquake=plan.get("event", ""), Direction=plan.get("orientation", ""),
+                rows.append(dict(key=str(saved["folder"]), job=saved["folder"].parent.name, cells=tuple(row.get(c, "") for c in cols), tag=tag, Layout=layout, Earthquake=plan.get("event", ""), Direction=plan.get("orientation", ""),
                                  Building=name.removeprefix(layout).strip(), Status=row["Status"]))
             queue_tab.update(queued)
-            for tab in (results, joints, devices):
+            for r in rows:
+                r["Bars"] = queue_tab.bar_sets.get(r.pop("job"), "—")
+            comparison.bar_sets = queue_tab.bar_sets
+            for tab in (results, curves, joints, devices):
                 tab.refresh()
             comparison.update(active, force)
             old.states = states, damped

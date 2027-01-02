@@ -2,6 +2,7 @@
 import collections
 import csv
 import json
+import math
 from pathlib import Path
 
 import numpy as np
@@ -160,3 +161,17 @@ def test_strengths_agree_with_the_table_of_the_run_queue_tab():
         assert (details.CUBE, curves["concrete"]["cylinder_MPa"]) == (float(row["cube_MPa"]), float(row["unconfined_cylinder_MPa"]))
         assert min(c["fcc"] for c in cores) == pytest.approx(float(row["confined_low_MPa"]), abs=.06) and max(c["fcc"] for c in cores) == pytest.approx(float(row["confined_high_MPa"]), abs=.06), kind
         assert min(c["ecu"] for c in cores) == pytest.approx(float(row["limit_strain_low"]), abs=6e-5) and max(c["ecu"] for c in cores) == pytest.approx(float(row["limit_strain_high"]), abs=6e-5), kind
+
+
+def test_a_small_earthquake_loop_is_shown_enlarged():
+    """Beside the calculated cycles the loop of a short run was only a small spot."""
+    from components.ui import member_drawings
+
+    member = details.members("M2", "Damper")[0]
+    angle = [.1 * k for k in range(64)]
+    loop = dict(run="M2 Kobe XY", where="damper", xlabel="Stroke (mm)", ylabel="Force (kN)", x=[3 * math.cos(a) for a in angle], y=[900 * math.sin(a) for a in angle])
+    ax, = member_drawings.figure(member, "M2", "Hysteresis", loop=loop).axes
+    assert len(ax.child_axes) == 1 and len(ax.child_axes[0].lines[0].get_xdata()) == 64
+    assert [t.get_text() for t in ax.get_legend().get_texts()][:3] == ["Calculated, ±25 mm", "Calculated, ±50 mm", "Calculated, ±75 mm"]
+    ax, = member_drawings.figure(member, "M2", "Hysteresis").axes
+    assert not ax.child_axes

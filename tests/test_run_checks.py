@@ -43,7 +43,7 @@ def test_only_a_unique_matching_response_identifies_the_bars():
     ):
         shown = run_checks.rows(dict(Checks=CHECKS, Response=responses))
         assert len(shown) == len(CHECKS)
-        assert all(r["Bars"] == (expected if r["Layout"] == "M1" else "new") for r in shown)
+        assert all(r["Bars"] == (expected if r["Layout"] == "M1" else "latest") for r in shown)
 
 
 def test_interaction_and_joints_are_one_group_and_dampers_another():
@@ -76,7 +76,7 @@ def test_reference_is_matched_to_the_interval_and_shown_once(tmp_path):
     table.write_text(text)
     refs = run_checks._references(data, tmp_path)
     assert [r["key"] for r in refs] == ["brace_compression", "plate_use"]
-    assert all(r["Bars"] == "new" for r in refs)
+    assert all(r["Bars"] == "latest" for r in refs)
     assert not run_checks._references(dict(Checks=[check]), tmp_path)
     assert not run_checks._references(dict(data, Response=[response, response]), tmp_path)
     unknown = run_checks._references(dict(data, Response=[dict(response, bars=None)]), tmp_path)
@@ -134,7 +134,7 @@ def test_the_tab_filters_and_opens_the_chosen_run(place):
         response.write_bytes(response.read_bytes().replace(b"earlier", b"new"))
         os.utime(response, (changed, changed))
         tab.open()
-        assert tab.grid.set("1", "Bars") == "new"
+        assert tab.grid.set("1", "Bars") == "latest"
         tab.filters.choose(Earthquake="Kobe")
         assert cells() == [("M1", "Columns")]
         assert "1 of 2" in tab.count.cget("text")
@@ -150,3 +150,13 @@ def test_the_tab_filters_and_opens_the_chosen_run(place):
         assert len(cells()) == 5
     finally:
         root.destroy()
+
+
+def test_deciding_checks_stand_before_comparisons_and_the_words_explain_them():
+    rows = run_checks.rows(dict(Checks=[_check("M2 Kobe XY", "plate_strain", ".41", "Steel plates", "1"), _check("M2 Kobe XY", "joint_shear", ".47", "Joints", "13")]))
+    plate = dict(rows[0], reference=True, key="plate_use", use=1.2, Result="Review >1")
+    shown = run_checks.group([plate, *rows], "Interaction and joints")
+    assert [r["key"] for r in shown] == ["joint_shear", "plate_strain", "plate_use"]
+    text = run_checks.explain("Interaction and joints", shown)
+    assert all(words in text for words in ("axial force and bending at the same time", "where a beam crosses a column", "highest 0.47", "no failure", "begins to yield", "highest 0.41 of its limit", "1 yellow row"))
+    assert run_checks.explain("All members", shown) == ""

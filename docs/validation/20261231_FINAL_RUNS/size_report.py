@@ -97,8 +97,7 @@ def _response(outputs, checks):
     from components.nonlinear_time_history import bar_pack, result_book
 
     first = checks[0]
-    top = next(p for p in (Path(outputs) / place / "Runs" / first["run"] for place in check_runs.PLACES) if (p / "Finished.json").is_file())
-    folder = top / json.loads((top / "Finished.json").read_bytes())["run"]
+    folder = shown.case_folder(outputs, first["run"])
     run = result_book.load_run(folder)
     most = max(checks, key=lambda r: float(r["use"]))
     out = {k: first[k] for k in ("run", "layout", "event", "direction", "part")} | dict(bars="new" if bar_pack.bar_set(folder) == "second" else "earlier", start_s=float(run["plan"].get("start_s") or 0), length_s=round(float(run["time"][-1]), 3))
@@ -107,6 +106,18 @@ def _response(outputs, checks):
         out |= {f"top_{a}_mm": round(1e3 * float(move.max()), 1), f"top_{a}_at_s": round(float(run["time"][int(move.argmax())]), 3), f"drift_{a}_percent": round(100 * float(np.max(drift)), 4),
                 f"drift_{a}_storey": int(np.argmax(drift)) + 1, f"base_shear_{a}_kN": round(float(abs(run["shear"][a]).max()))}
     return out | dict(highest_use=round(float(most["use"]), 3), highest_check=f"{most['member']}: {most['compared'][0].lower()}{most['compared'][1:]}")
+
+
+def damper_rows(outputs, response, known):
+    """Force, stroke, speed and energy of the dampers of every finished run. ``known`` holds the earlier tables by run, so only new runs are read."""
+    from components.nonlinear_time_history import damper_response
+
+    out = []
+    for r in response:
+        if r["layout"] in ("M2", "M4", "M6"):
+            mine = [d for d in known.get(r["run"], ()) if d["run"] == r["run"]]
+            out += mine or [dict(run=r["run"], **d) for d in damper_response.rows(shown.case_folder(outputs, r["run"]))]
+    return out
 
 
 def update(outputs, target=shown.FOLDER):
@@ -121,8 +132,12 @@ def update(outputs, target=shown.FOLDER):
     if not response:
         return 0
     if target != shown.FOLDER:
-        shutil.copyfile(shown.FOLDER / "Linear.csv", target / "Linear.csv")
+        for name in ("Linear", "Methods"):
+            shutil.copyfile(shown.FOLDER / f"{name}.csv", target / f"{name}.csv")
     _write(target / "Response.csv", response)
+    dampers = damper_rows(outputs, response, {r["run"]: shown.read(folder)["Dampers"] for folder in (shown.FOLDER, target) for r in shown.read(folder)["Dampers"]})
+    if dampers:
+        _write(target / "Dampers.csv", dampers)
     _write(target / "Sizes.csv", decisions(checks, shown.read(target)["Linear"], sizes_now()))
     page(target, checks)
     office(target, shown.REPORT if target == shown.FOLDER else target)
@@ -182,7 +197,7 @@ def page(target, checks):
         heads, rows = shown.table(data, view)
         text += [f"## {view}", "", line(heads), line(["---"] * len(heads)), *map(line, rows), ""]
     text += [check_runs.page(checks), "## Pictures", "", *(f"![{title}]({path.name})\n" for _, title, path in pictures(target, data)), "## Notes", "", *(f"- {n}" for n in NOTE), "",
-             "Tables: [Sizes](Sizes.csv), [Response](Response.csv), [Checks](Checks.csv), [Results](Results.csv), [Linear](Linear.csv). Written by `size_report.py`.", ""]
+             "Tables: [Sizes](Sizes.csv), [Response](Response.csv), [Checks](Checks.csv), [Results](Results.csv), [Linear](Linear.csv), [Methods](Methods.csv) (gravity, ESM and MRSM apart), [Dampers](Dampers.csv). Written by `size_report.py`.", ""]
     (target / "README.md").write_text("\n".join(text), encoding="utf-8", newline="\n")
 
 
@@ -224,6 +239,18 @@ def damper_peaks(data):
         yield group
 
 
+def by_method(data):
+    """Highest D/C ratio of every member in gravity, ESM, MRSM and NLTHA, with the layouts they belong to."""
+    out = []
+    for member in shown.FAMILIES:
+        linear = {k: shown._worst(r for r in data["Methods"] if r["member"] == member and r["method"] == k) for k in ("Gravity", "ESM", "MRSM")}
+        run = shown._worst(c for c in data["Checks"] if shown.RECORDED.get(c["member"], c["member"]) == member)
+        if run or any(linear.values()):
+            found = {**linear, "NLTHA": run}
+            out.append(dict(member=shown.NAMES.get(member, member), where=", ".join(r["layout"] if r else "—" for r in found.values()), **{k: r and float(r["use"]) for k, r in found.items()}))
+    return out
+
+
 def tables(data):
     """The tables for Excel, with numbers as numbers."""
     from components.nonlinear_time_history.report_tables import Column as C, Table
@@ -244,6 +271,15 @@ def tables(data):
                   *pair("ESM_drift", "ESM drift", "percent", u), *pair("MRSM_drift", "MRSM drift", "percent", u), *pair("ESM_top", "ESM top", "mm", n), *pair("MRSM_top", "MRSM top", "mm", n), *map(use, (*LINEAR, "Storeys"))), clean(data["Linear"]),
                   "Design movements with P-Delta. MRSM is scaled to the base shear of ESM. The last columns are D/C ratios."))
     by_name = {x.name: x for x in made}
+    by_name["By method"] = Table("By method", "Highest D/C ratio of each method, M0 to M6", (C("member", "Member", t), *(C(k, k, u) for k in ("Gravity", "ESM", "MRSM", "NLTHA")), C("where", "In (gravity, ESM, MRSM, NLTHA)", t)),
+                                 by_method(data), f"Gravity, ESM and MRSM: {shown.DESIGN} NLTHA: {shown.REAL}")
+    if data["Dampers"]:
+        by_name["Damper results"] = Table("Damper results", "Force, stroke, speed and energy of the dampers in every finished run",
+            (C("run", "Run", t), C("layout", "Layout", t), C("event", "Earthquake", t), C("direction", "Way", t), C("storey", "Storey", t), C("along", "Along", t), C("dampers", "Dampers", "0"),
+             C("force_kN", "Recorded force (kN)", n), C("design_force_kN", "Design force (kN)", n), C("rated_force_kN", "Rated force (kN)", n), C("force_use", "Force D/C", "0.00"),
+             C("stroke_mm", "Recorded stroke (mm)", "0.0"), C("design_stroke_mm", "Design stroke (mm)", "0.0"), C("rated_stroke_mm", "Rated stroke (mm)", "0"), C("stroke_use", "Stroke D/C", "0.00"),
+             C("speed_m_s", "Speed (m/s)", "0.000"), C("energy_kJ", "Energy (kJ)", n), C("energy_share_percent", "Share of input (%)", "0.0")), clean(data["Dampers"]),
+            "Two separate limits. Force: recorded force × 1.277 against 3,000 kN. Stroke: 1.3 × recorded stroke + 10 mm against 125 mm. The 1.3 comes from ASCE 7-22 §18.2.4.6, p. 207. The rating is a project assumption until a maker confirms it.")
     peaks = list(damper_peaks(data))
     if peaks:
         by_name["Damper peaks"] = Table("Damper peaks", "Peak damper ratios by layout and bar schedule",
@@ -340,6 +376,12 @@ def office(source, target):
     w.table("Sizes and highest D/C ratios", ("Member", "Size", "Gravity, ESM, MRSM", "NLTHA", "Decision"), rows, (1.1, 2.9, .9, .7, 1.2), (0, 1, 4))
     w.bullets(NOTE)
     w.figure("01_Uses")
+    w.heading("Gravity, ESM, MRSM and NLTHA apart")
+    w.text("Gravity, ESM and MRSM. " + shown.DESIGN)
+    w.text("NLTHA. " + shown.REAL)
+    show = lambda v, form=".2f": "—" if v is None else format(v, form)
+    w.table("Highest D/C ratio of each method, M0 to M6", ("Member", "Gravity", "ESM", "MRSM", "NLTHA", "Layouts"), [(r["member"], *(show(r[k]) for k in ("Gravity", "ESM", "MRSM", "NLTHA")), r["where"]) for r in by_method(data)],
+            (1.6, .8, .8, .8, .8, 1.8), (0, 5))
     w.heading("Drift, top displacement and base shear")
     rows = [(f"{r[0]} {r[1]} {r[2]}" + (f" part {r[3]}" if r[3] != "1" else "") + f" · {r[4]}", *r[5:12]) for r in shown.table(data, shown.VIEWS[1])[1]]
     w.table("Finished runs. The drift limit is 2.5 %", ("Run", "Top X (mm)", "Top Y (mm)", "Drift X (%)", "Drift Y (%)", "Shear X (kN)", "Shear Y (kN)", "Highest D/C"), rows, (2.2, .8, .8, .8, .8, .9, .9, .8), (0,))
@@ -359,6 +401,12 @@ def office(source, target):
         w.table("Peaks by layout and beam bars", ("Layout", "Bars", "Runs", "Force D/C", "Force location", "Travel D/C", "Travel location"),
                 [tuple("—" if row[c.key] is None else f"{row[c.key]:.5f}" if c.key in ("force", "stroke") else str(row[c.key])
                        for c in peaks.columns) for row in peaks.rows], (.6, .65, .5, .75, 1.9, .75, 1.9), (0, 1, 4, 6))
+    if "Damper results" in made:
+        w.text(made["Damper results"].note)
+        w.table("Dampers in every finished run", ("Run", "Storey, along", "Force (kN)", "Design force (kN)", "Force D/C", "Stroke (mm)", "Design stroke (mm)", "Stroke D/C", "Energy (kJ)"),
+                [(f"{r['layout']} {r['event']} {r['direction']}", f"{r['storey']}, {r['along']}", show(r["force_kN"], ",.0f"), show(r["design_force_kN"], ",.0f"), show(r["force_use"]),
+                  show(r["stroke_mm"], ".1f"), show(r["design_stroke_mm"], ".1f"), show(r["stroke_use"]), show(r["energy_kJ"], ",.0f")) for r in made["Damper results"].rows],
+                (1.7, .7, .7, .8, .6, .7, .8, .6, .7), (0, 1))
     w.heading("References above unity")
     w.text(note)
     w.text("These comparisons use different limits from the governing checks. Review load transfer, anchorage and restraint before accepting a size.")

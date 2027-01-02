@@ -663,7 +663,7 @@ def _hysteresis(ax, member, zone, loop):
     if not loop or same:
         if member["family"] == "Damper":
             for k, found in enumerate(details.curves()["damper"]["loops"]):
-                _loop_axis(ax, 1e3 * np.array(found["movement_m"]), found["force_kN"], ("#a9cbe4", "#5b9bc8", BLUE)[k], f"±{1e3 * found['stroke_m']:.0f} mm")
+                _loop_axis(ax, 1e3 * np.array(found["movement_m"]), found["force_kN"], ("#a9cbe4", "#5b9bc8", BLUE)[k], f"Calculated, ±{1e3 * found['stroke_m']:.0f} mm")
         else:
             _loop_axis(ax, x, y, "#9db8c6" if loop else BLUE, "Calculated: " + text[0].lower() + text[1:])
         _axes(ax, xlabel, ylabel)
@@ -673,6 +673,18 @@ def _hysteresis(ax, member, zone, loop):
         _axes(ax, loop["xlabel"], loop["ylabel"])
     _legend(ax, loc="upper left")
     ax.set_ylim(ax.get_ylim()[0], ax.get_ylim()[1] * 1.25)
+    if loop and same and np.ptp(scale * np.array(loop["x"])) < .5 * np.ptp(ax.get_xlim()):
+        _enlarged(ax, scale * np.array(loop["x"]), np.array(loop["y"]))
+
+
+def _enlarged(ax, x, y):
+    """The loop of the earthquake alone in the free corner, when it is small beside the calculated cycles."""
+    inset = ax.inset_axes((.6, .07, .38, .36))
+    inset.plot(x, y, color=ORANGE, linewidth=1)
+    inset.set_title(f"Earthquake, enlarged\n{x.min():.1f} to {x.max():.1f}, {y.min():,.0f} to {y.max():,.0f}", fontsize=6.5, color=INK, loc="left", pad=2)
+    inset.tick_params(labelsize=6, colors=INK, length=2)
+    inset.grid(color="#e6ecef", linewidth=.6)
+    inset.patch.set_alpha(.93)
 
 
 def _bar_cycles(ax, member):

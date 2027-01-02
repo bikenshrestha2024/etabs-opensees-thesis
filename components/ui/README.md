@@ -87,6 +87,8 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [member_details_tab.py](member_details_tab.py) · [Guide](../../docs/source/components/ui/member_details_tab.py.md) — The members tab: strengths, cover, bars, drawings and loops of one member.
 - [size_results.py](size_results.py) · [Guide](../../docs/source/components/ui/size_results.py.md) — The results tab: drift, top displacement, base shear and D/C ratios of every run, and the decision about each size.
 - [run_checks.py](run_checks.py) · [Guide](../../docs/source/components/ui/run_checks.py.md) — Interaction and joints, and dampers: every check of all finished runs in one table with its clause.
+- [damper_results.py](damper_results.py) · [Guide](../../docs/source/components/ui/damper_results.py.md) — The dampers of M2, M4 and M6: force and stroke side by side, with their hysteresis curves.
+- [response_curves.py](response_curves.py) · [Guide](../../docs/source/components/ui/response_curves.py.md) — Every curve and value of one nonlinear run, and the list of results that codes and papers ask for.
 - [table_filters.py](table_filters.py) · [Guide](../../docs/source/components/ui/table_filters.py.md) — The filters above the tables of the run form.
 - [member_drawings.py](member_drawings.py) · [Guide](../../docs/source/components/ui/member_drawings.py.md) — Section, side view, 3D bars, stress and strain and hysteresis of a member.
 - [member_ifc.py](member_ifc.py) · [Guide](../../docs/source/components/ui/member_ifc.py.md) — Strengths, cover and bars as properties in the Revit files.

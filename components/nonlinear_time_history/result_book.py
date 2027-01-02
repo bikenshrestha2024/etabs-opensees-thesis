@@ -276,8 +276,7 @@ def _profile(values, xlabel, *, limit=None):
             ax.set_title(f"Limit {limit:g} is off the scale", fontsize=8, color=MUTED)
         ax.set(xlabel=f"{xlabel}, direction {a}", ylabel="Storey", ylim=(0.5, None))
         ax.set_xlim(left=0)
-    if len(axes[0].lines) > 1:
-        _legend(axes[0], loc="best")
+        _legend(ax, loc="best")
     return fig
 
 
@@ -301,8 +300,12 @@ def _acceleration(run):
 def _roof(run):
     fig, axes = _figure(1, 2)
     for ax, a in zip(axes, AXES):
-        ax.plot(run["time"], 1000 * run["disp"][a][-1], color=COLOURS[0], linewidth=1.2)
+        moved = 1000 * run["disp"][a][-1]
+        at = int(abs(moved).argmax())
+        ax.plot(run["time"], moved, color=COLOURS[0], linewidth=1.2, label=f"Roof displacement {a}")
+        ax.plot(run["time"][at], moved[at], "o", color=COLOURS[1], markersize=6, label=f"Largest {abs(moved[at]):,.0f} mm at {run['time'][at]:.2f} s")
         ax.set(xlabel="Time (s)", ylabel=f"Roof displacement {a} (mm)")
+        _legend(ax, loc="best")
     return fig
 
 
@@ -393,14 +396,13 @@ def _hysteresis(run):
     marked = [(colour, title, found[c][1][0]) for colour, (c, title) in zip(COLOURS[1:], YIELD_ORDER) if c in found and len(found[c][1])]
     for ax, a in zip(axes, AXES):
         moved, shear = 1000 * run["disp"][a][-1], run["shear"][a] / 1000
-        ax.plot(moved, shear, color=PALE if marked else COLOURS[0], linewidth=0.9)
+        ax.plot(moved, shear, color=PALE if marked else COLOURS[0], linewidth=0.9, label=f"Base shear and roof displacement {a}")
         steps = [at_time(run, second) for _, _, second in marked]
         for number, (k, (colour, title, second)) in enumerate(zip(steps, marked)):
             size = 8 + 6 * steps[number + 1:].count(k)      # two types that yield in the same step show as rings
             ax.plot(moved[k], shear[k], "o", markersize=size, color=colour, markeredgecolor="white", markeredgewidth=1.2, label=f"{title}, first at {second:.1f} s")
         ax.set(xlabel=f"Roof displacement {a} (mm)", ylabel=f"Base shear {a} (MN)")
-    if marked:
-        for mark in axes[0].legend(frameon=False, fontsize=8, labelcolor=INK, loc="lower right").legend_handles:
+        for mark in ax.legend(frameon=False, fontsize=8, labelcolor=INK, loc="lower right").legend_handles[1:]:
             mark.set_markersize(8)
     return fig
 
@@ -417,7 +419,7 @@ def _softening(run):
             ax.plot(1000 * rows[:, 0], rows[:, 1], "o", markersize=4, color=PALE, label="Every half cycle")
             ax.plot(1000 * far[:, 0], far[:, 1], "-o", color=COLOURS[0], linewidth=2, markersize=5, label="Further than all before")
             ax.set(xlabel=f"Largest roof displacement {a} (mm)", ylabel=label, xlim=(0, None), ylim=(0, None))
-    _legend(axes[0], loc="lower right")
+            _legend(ax, loc="lower right")
     return fig
 
 
@@ -465,11 +467,13 @@ def _dampers(run):
     legs = sorted(run["dampers"], key=lambda d: -abs(d[3]).max())[:1]
     fig, axes = _figure()
     for tag, time, stroke, force in legs:
-        axes[0].plot(1000 * stroke, force, color=COLOURS[0], linewidth=0.9)
-        axes[1].plot(np.gradient(stroke, time), force, color=COLOURS[0], linewidth=0, marker=".", markersize=2.5)
+        axes[0].plot(1000 * stroke, force, color=COLOURS[0], linewidth=0.9, label=f"Damper {tag}, largest force {abs(force).max():,.0f} kN")
+        axes[1].plot(np.gradient(stroke, time), force, color=COLOURS[0], linewidth=0, marker=".", markersize=2.5, label=f"Damper {tag}, every saved step")
         axes[0].set(xlabel="Damper displacement (mm)", ylabel="Damper force (kN)", title=f"Damper {tag}, highest force")
         axes[1].set(xlabel="Damper velocity from displacement (m/s)", ylabel="Damper force (kN)")
         axes[0].title.set(color=INK, fontsize=9)
+    for ax in axes:
+        _legend(ax, loc="upper left")
     return fig
 
 
@@ -478,10 +482,13 @@ def _damper_peaks(run):
         return None
     fig, axes = _figure(1, 2)
     place = np.arange(1, len(run["dampers"]) + 1)
-    axes[0].bar(place, [abs(d[3]).max() for d in run["dampers"]], color=COLOURS[0], width=0.7)
-    axes[1].bar(place, [1000 * abs(d[2]).max() for d in run["dampers"]], color=COLOURS[0], width=0.7)
+    axes[0].bar(place, [abs(d[3]).max() for d in run["dampers"]], color=COLOURS[0], width=0.7, label="Largest force of each damper")
+    axes[1].bar(place, [1000 * abs(d[2]).max() for d in run["dampers"]], color=COLOURS[1], width=0.7, label="Largest displacement of each damper")
     axes[0].set(ylabel="Peak force (kN)", xlabel="Damper number")
     axes[1].set(ylabel="Peak displacement (mm)", xlabel="Damper number")
+    for ax in axes:
+        ax.margins(y=.2)
+        _legend(ax, loc="upper left", ncols=2)
     return fig
 
 
@@ -510,8 +517,7 @@ def _by_storey(rows, column, xlabel, scale=1.0, limits=()):
     for (label, value), style in zip(limits, ("--", ":")):
         ax.axvline(value, color=INK, linestyle=style, linewidth=1.2, label=label)
     ax.set(xlabel=xlabel, ylabel="Storey")
-    if limits:
-        _legend(ax)
+    _legend(ax)
     return fig
 
 
@@ -529,9 +535,10 @@ def _beam_loop(run):
     names = [n[:-len("_slip_m")] for n in b if n.endswith("_slip_m")]
     worst = max(names, key=lambda n: abs(b[n + "_slip_m"]).max())
     fig, (ax,) = _figure(1)
-    ax.plot(1000 * b[worst + "_slip_m"], b[worst + "_V_kN"], color=COLOURS[0], linewidth=0.9)
+    ax.plot(1000 * b[worst + "_slip_m"], b[worst + "_V_kN"], color=COLOURS[0], linewidth=0.9, label=f"Coupling beam {worst[1:]}, shear hinge")
     ax.set(xlabel="Mid-span slip (mm)", ylabel="Shear (kN)", title=f"Coupling beam {worst[1:]}, largest slip")
     ax.title.set(color=INK, fontsize=9)
+    _legend(ax, loc="upper left")
     return fig
 
 
@@ -541,7 +548,7 @@ def _pier_shear(run):
         return None
     fig, (ax,) = _figure(1)
     ax.plot([float(r["stress_ratio"]) for r in checks], [float(r["z_min_m"]) for r in checks], color=COLOURS[0], linewidth=0,
-            marker="o", markersize=4)
+            marker="o", markersize=4, label="One wall pier")
     ax.axvline(1, color=INK, linestyle="--", linewidth=1.2, label="Limit 1.0")
     ax.set(xlabel="Pier shear stress / limit", ylabel="Height (m)", xlim=(0, None))
     _legend(ax)
@@ -559,8 +566,9 @@ def _frame_rotation(run):
     for ax, (label, file) in zip(axes, chosen):
         row, data = recorders.read_peaks(run["data"], file)
         ends = [i for i, c in enumerate(row["channels"]) if c.startswith("theta")]
-        ax.plot(1000 * np.sort(data[2][:, ends].max(axis=1))[::-1], color=COLOURS[0], linewidth=2)
+        ax.plot(1000 * np.sort(data[2][:, ends].max(axis=1))[::-1], color=COLOURS[0], linewidth=2, label=f"{label}s of the whole building")
         ax.set(xlabel=f"{label}s, highest first", ylabel="Peak plastic rotation (mrad)")
+        _legend(ax, loc="upper right")
     return fig
 
 
@@ -576,7 +584,7 @@ def _yielded(run):
             ax.plot([100 * sum(int(r[n]) for n in names) / int(r["members"]) for r in rows], [int(r["storey"]) for r in rows],
                     color=colour, linewidth=2, label=title)
         ax.set(xlabel=label, ylabel="Storey", ylim=(0.5, None), xlim=(0, max(1.0, ax.get_xlim()[1])))
-    _legend(axes[0], loc="best")
+        _legend(ax, loc="best")
     return fig
 
 
@@ -612,9 +620,10 @@ def _member_loop(run, category, label):
         ends = ends_of[a]
         swing = np.ptp(data[:, :, ends], axis=0)        # the range leaves out the rotation under gravity
         member, end = np.unravel_index(swing.argmax(), swing.shape)
-        ax.plot(1000 * data[:, member, ends[end]], data[:, member, channels.index(f"M{a.upper()}_{'IJ'[end]}")], color=COLOURS[0], linewidth=0.9)
+        ax.plot(1000 * data[:, member, ends[end]], data[:, member, channels.index(f"M{a.upper()}_{'IJ'[end]}")], color=COLOURS[0], linewidth=0.9, label=f"{label} {names[member]}, this earthquake")
         ax.set(xlabel="Chord rotation (mrad)", ylabel=f"Moment M{a} (kN·m)", title=f"{label} {names[member]}, end {'IJ'[end]}, widest rotation range")
         ax.title.set(color=INK, fontsize=9)
+        _legend(ax, loc="upper left")
     return fig
 
 
@@ -657,9 +666,10 @@ def _pier_path(run):
             continue
         values = np.array(data[:, own])
         k = int(abs(values[:, :, 2]).max(axis=0).argmax())
-        ax.plot(values[:, k, 2] / 1000, values[:, k, 1] / 1000, color=COLOURS[0], linewidth=0.9)
+        ax.plot(values[:, k, 2] / 1000, values[:, k, 1] / 1000, color=COLOURS[0], linewidth=0.9, label="Path during the earthquake")
         ax.set(xlabel="In-plane moment (MN·m)", ylabel="Axial force, compression positive (MN)", title=f"{names[own[k]]} m")
         ax.title.set(color=INK, fontsize=8)
+        _legend(ax, loc="best")
     return fig
 
 
@@ -680,7 +690,7 @@ def _floor_spectra(run):
             ax.plot(periods, response_spectrum_5pct(motion, step, periods), color=colour, linewidth=1.8,
                     label="Roof" if k == run["storeys"] else f"Floor {k}")
         ax.set(xlabel="Period (s)", ylabel=f"Spectral acceleration {a} (g), 5 % damping", ylim=(0, None), xlim=(0, None))
-    _legend(axes[0])
+        _legend(ax)
     return fig
 
 

@@ -24,15 +24,16 @@ Only one form stays open. A new start closes the forms of earlier starts, which 
 | --- | --- |
 | [Run queue](../source/components/ui/run_queue.py.md) | All 133 runs: order, state, bars, time left, highest D/C ratio, both records and the data of the chosen run. Start, hold, pause and order |
 | [Members](../source/components/ui/member_details_tab.py.md) | Strengths, cover, bars, section, side view, 3D bars, stress and strain, hysteresis |
-| [Results](../source/components/ui/size_results.py.md) | D/C ratios, drift, top displacement, base shear, and the decision about each size |
+| [Results](../source/components/ui/size_results.py.md) | D/C ratios, drift, top displacement, base shear, and the decision about each size. Gravity, ESM, MRSM and NLTHA also apart |
+| [NLTHA curves and values](../source/components/ui/response_curves.py.md) | 31 curves and the largest values of one run, the earthquake with its scale factor, M0 to M6 side by side, and the results that codes and papers ask for |
 | [Member review](../source/components/ui/damper_review.py.md#member-review) | PASS or FAIL for each run, and the highest check of every member with its clause |
 | [Interaction and joints](../source/components/ui/run_checks.py.md) | Axial force with bending, joints, walls with their steel plates, in all finished runs |
-| [Dampers M2 / M4 / M6](../source/components/ui/run_checks.py.md) | Force and stroke of the dampers in all finished runs |
+| [Dampers M2 / M4 / M6](../source/components/ui/damper_results.py.md) | Force and stroke of the dampers side by side, hysteresis curves, speed and energy |
 | [All running trials](../source/components/ui/trial_comparison.py.md) | Sizes of the running models side by side |
 | [Progress and individual sizes](../source/components/ui/trial_sizes.py.md) | Progress of all runs, and sizes and bars of one of them |
 | Earlier trials | Closed trials with other sizes, kept as a record |
 
-Every table has filters for layout, earthquake and direction. Some also filter by member, check, storey or result. **Show all** clears them.
+Every table has filters for layout, earthquake, direction and bars. Some also filter by member, check, storey or result. **Show all** clears them.
 
 ## Member checks
 

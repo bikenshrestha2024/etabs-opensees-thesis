@@ -1,8 +1,12 @@
-# Interaction and joints, and dampers
+# Interaction and joints
 
 [Module](../../../../components/ui/run_checks.py) · [Tests](../../../../tests/test_run_checks.py) · [Form](trial_runs.py.md) · [Results](size_results.py.md)
 
-Both tabs show the checks of finished runs with the final sizes, highest first. They differ in what **Show** is set to at the start.
+The tab shows the checks of finished runs with the final sizes. **Show** chooses the group. The dampers have [their own tab](damper_results.py.md).
+
+Interaction means axial force and bending acting together in a column or wall. Joint means the block where a beam crosses a column, which is checked for shear. The text above the table says this with the highest values.
+
+Yellow rows named **Review >1** are comparisons and no failures. They stand below the deciding checks. In the group Interaction and joints they belong to the steel plate of the wall: above 1.00 the plate begins to yield, and then its strain decides.
 
 | Show | Checks |
 | --- | --- |
@@ -13,7 +17,7 @@ Both tabs show the checks of finished runs with the final sizes, highest first. 
 
 The reference count shows how many runs have matching published pages. To match, a page must identify the same short interval and part and agree with the combined table on shared check values at five-decimal precision. Duplicate checks or ambiguous pages are omitted. A comparison already present in the governing table appears only once. Missing reference pages convey no evidence about acceptance.
 
-Filter by layout, earthquake, direction, **Bars**, member, check, storey or result. Choose **earlier** or **new** to compare runs with the same beam reinforcement schedule. For Northridge YX, M0–M4 used earlier bars and M5–M6 used new bars. The line below the table gives the clause, page, limit, document, authors and DOI from [check_sources](../validation/check_sources.py.md).
+Filter by layout, earthquake, direction, **Bars**, member, check, storey or result. Choose **earlier** or **latest** to compare runs with the same beam reinforcement schedule. For Northridge YX, M0–M4 used earlier bars and M5–M6 used new bars. The line below the table gives the clause, page, limit, document, authors and DOI from [check_sources](../validation/check_sources.py.md).
 
 The Bars column uses the schedule recorded in `Response.csv` for each run, including its supplementary comparisons. A dash means the schedule is unknown. A missing or duplicate run, a conflicting layout, earthquake, direction or part, or a blank schedule leaves the governing row visible without assigning it to either schedule. References still require a unique matching interval. Filtering leaves ratios and results unchanged.
 

@@ -45,10 +45,41 @@ def test_assigned_sizes_refreshes_l5_hold_independently_of_trial1(tmp_path):
         assert initial.startswith("Assigned sizes") and "New starts held" not in initial
         l5.touch()
         view.update([])
+        assert view.summary.cget("text") == initial                           # no run of that study works, so its hold says nothing here
+        view.labels = {tmp_path: ("M0 · L5R40", "Kobe XY · Part 1", "1 s")}
+        view._heads()
         assert "L5R40 · New starts held" in view.summary.cget("text")
         l5.unlink()
         view.update([])
         assert view.summary.cget("text") == initial and trial1.exists()
+    finally:
+        root.destroy()
+
+
+def test_a_short_table_starts_right_below_its_header(tmp_path):
+    """A table that is lower than the window could be pulled down, which left an empty band above the first row."""
+    tk = pytest.importorskip("tkinter")
+    from components.ui.trial_comparison import Comparison
+    from components.ui.trial_sizes import _Item
+    try:
+        root = tk.Tk()
+    except tk.TclError:
+        pytest.skip("No Tk display")
+    try:
+        root.geometry("900x600")
+        view = Comparison(root, tmp_path, None)
+        view.box.pack(fill="both", expand=True)
+        root.update()
+        view.labels, view.data = {tmp_path: ("M0 · Final sizes", "Kobe XY", "1 s")}, {tmp_path: [_Item(1, "Coupling beam", "a", "600 × 1500", "", "14Ø32   ·   2000 mm clear")]}
+        view._rebuild()
+        end = time.time() + .4
+        while time.time() < end:                                              # the table is drawn again 70 ms after a change of its height
+            root.update()
+        view._y("scroll", -9, "units")
+        assert view.table.canvasy(0) == 0 and view.fixed.canvasy(0) == 0
+        words = [view.fixed.itemcget(k, "text") for k in view.fixed.find_all() if view.fixed.type(k) == "text"]
+        assert words[0].startswith("Beam") and words[1].startswith("Coupling beam size")
+        assert any("600 × 1500, clear span 2,000 mm  (1)" == view.table.itemcget(k, "text") for k in view.table.find_all() if view.table.type(k) == "text")
     finally:
         root.destroy()
 
@@ -668,15 +699,15 @@ def test_monitor_close_is_only_a_reader_cleanup(tmp_path, monkeypatch):
     try:
         mon = trial_runs.monitor(root, tmp_path)
         mon.withdraw()
-        book, earlier = (w for w in widgets(mon) if isinstance(w, ttk.Notebook))
+        book, earlier = (w for w in widgets(mon) if isinstance(w, ttk.Notebook) and ".response_curves." not in str(w))
         assert book.tab(book.select(), "text").strip() == "Run queue · all earthquakes"
-        trees = [w for w in widgets(mon) if isinstance(w, ttk.Treeview) and not any(tab in str(w) for tab in (".run_queue.", ".member_details.", ".size_results.", ".run_checks_"))]
+        trees = [w for w in widgets(mon) if isinstance(w, ttk.Treeview) and not any(tab in str(w) for tab in (".run_queue.", ".member_details.", ".size_results.", ".run_checks_", ".damper_results.", ".response_curves."))]
         evidence = [w for w in trees if tuple(w["columns"])[:3] == ("Member", "Check", "Basis")]
         assert len(evidence) == 2 and len(evidence[1].get_children()) == 32           # Review 63, then Review 62 as it was
         grid, sizing, matched = (w for w in trees if w not in evidence)
         assert "B21" in matched["columns"]
         titles = [book.tab(t, "text").strip() for t in book.tabs()]
-        assert titles == ["Run queue · all earthquakes", "Members · strengths, bars, curves", "Results · final sizes", "Member review", "Interaction and joints",
+        assert titles == ["Run queue · all earthquakes", "Members · strengths, bars, curves", "Results · final sizes", "NLTHA curves and values", "Member review", "Interaction and joints",
                           "Dampers M2 / M4 / M6", "All running trials", "Progress and individual sizes", "Earlier trials"]
         mon.show_gorkha()
         assert book.tab(book.select(), "text").strip() == "Earlier trials" and "M5 Gorkha XY" in earlier.tab(earlier.select(), "text")
@@ -742,6 +773,7 @@ def test_member_checks_opens_the_run_that_is_marked(tmp_path, monkeypatch):
         mon.member_checks()
         assert "M2 Chi-Chi XY is still running" in mon.review_panel.note["text"] and opened == [done]
         mon.show_progress()
+        assert {r["Bars"] for r in mon.progress_filters.keep(mon.progress_rows)} == {"unverified"}            # the small sample has no full identity
         mon.progress_filters.choose(Layout="M0")
         assert mon.progress_table.get_children() == (str(done),)
         mon.member_checks()

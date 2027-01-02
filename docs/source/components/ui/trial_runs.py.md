@@ -22,7 +22,7 @@ The names of the other run folders end in the number of their process. A trial f
 
 ## Live trials
 
-The monitor title carries the latest sizing review number. [Dampers M2 / M4 / M6](damper_review.py.md) compares indexed per-device demands, peak events and member evidence. Its activity line distinguishes common queue runs from separate critical tests. Choose **Member checks** on that tab to see the published T1 Loma Prieta XY evidence.
+The monitor title carries the latest sizing review number. [Dampers M2 / M4 / M6](damper_results.py.md) shows force and stroke of the dampers in every finished run with their hysteresis curves. [Dampers of Trial 1](damper_review.py.md), among the earlier trials, compares indexed per-device demands, peak events and member evidence. Its activity line distinguishes common queue runs from separate critical tests. Choose **Member checks** on that tab to see the published T1 Loma Prieta XY evidence.
 
 Both Trial 3 Studio editions provide **Live trials & sizes**. The **T3 critical** line shows the isolated queue snapshot, including finished, waiting and active counts, holds and next motion. A missing controller lock or a mismatched process leaves only saved counts. The controls on the **Trial 1 common** line belong exclusively to Trial 1. The T3 line has no start or resume button.
 
@@ -30,7 +30,7 @@ For T3, **Background** requires the matching job identity and queue entry, the q
 
 When a T3 run finishes, the **Member checks** column shows the status of its [local report](trial_t3_reports.py.md), including gaps and rounded values. Double-click the row to inspect the summary or open its Excel and Word files.
 
-[46 MAIN NLTHA RUN](../../../programs/MAIN_NLTHA_RUN.md) starts this form. Its tabs are: run queue, members, results, member review, interaction and joints, dampers, all running trials, progress and individual sizes, and earlier trials. The first six show only the building of today. **Earlier trials** holds the closed ones and reads them only when it is open.
+[46 MAIN NLTHA RUN](../../../programs/MAIN_NLTHA_RUN.md) starts this form. Its tabs are: run queue, members, results, NLTHA curves and values, member review, interaction and joints, dampers, all running trials, progress and individual sizes, and earlier trials. The first seven show only the building of today. **Earlier trials** holds the closed ones and reads them only when it is open.
 
 **Member checks** and **Open run folder** act on the run that is marked on the open tab. A double-click on a line does the same as **Member checks**. A run without a result leads to the finished runs of its earthquake, and a line there gives its state.
 

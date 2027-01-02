@@ -187,7 +187,10 @@ def test_recorded_pull_is_the_largest_sum_at_one_instant():
     assert (row, joint) == (2, 3) and pull == pytest.approx(136.)
 
 
-def test_brace_ends_are_hinges_in_both_models():
+def test_brace_ends_are_hinges_in_both_models(request):
+    import openseespy.opensees as ops
+
+    request.addfinalizer(ops.wipe)                                            # a model that stays behind disturbs the next test file
     truss, linear, fibre, fixed = (hinge_check.push(k) for k in ("truss", "released", "fibre", "fixed"))
     for model in (linear, fibre):
         assert model["brace_force_kN"] == pytest.approx(truss["brace_force_kN"], rel=.003) and model["end_moment_kNm"] < 1e-6

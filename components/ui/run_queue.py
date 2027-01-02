@@ -174,10 +174,10 @@ def explained(done):
     return f"{done['highest_check']} = {use:.{5 if near else 2}f}. {'FAIL' if use > 1 else 'PASS'}, because {100 * use:.{3 if near else 0}f} % of the limit is reached. {words}"
 
 
-def shown(row, event="", direction="", layout="", show=""):
+def shown(row, event="", direction="", layout="", show="", bars="", have=""):
     """True for a run that fits the filters. ``All`` or an empty choice keeps every run. [REF docs/source/components/ui/run_queue.py.md]"""
     fits = lambda wanted, value: wanted in ("", "All", value)
-    return fits(event, row["event"]) and fits(direction, row["orientation"]) and fits(layout, row["layout"]) and row["state"] in SHOW.get(show, STATES)
+    return fits(event, row["event"]) and fits(direction, row["orientation"]) and fits(layout, row["layout"]) and fits(bars, have) and row["state"] in SHOW.get(show, STATES)
 
 
 def hours_left(rows, workers):
@@ -271,6 +271,8 @@ def _pair(event, way):
 
 def earthquake_rows(event, way, part):
     """Record, scale and calculated seconds of one run. [REF docs/source/components/ui/run_queue.py.md]"""
+    from components.ui import response_curves
+
     x, y = _pair(event, way)
     pieces = peak_window.pieces(event, way)
     start, length = pieces[part - 1]
@@ -279,6 +281,8 @@ def earthquake_rows(event, way, part):
     rows = [("Event", event), ("Direction", f"{way} (one direction pair, NBC 105:2025 main code §9.3.2.3(c), p. 47)"),
             ("Record in X", name(x)), ("Record in Y", name(y)),
             ("Largest acceleration in X", f"{float(x['matched_pga_g']):.3f} g"), ("Largest acceleration in Y", f"{float(y['matched_pga_g']):.3f} g"),
+            *((item, value + (", the records are already matched to C(T) / Ωu, NBC 105:2025 main code §9.3.2.2, pp. 46–47" if item.startswith("Scale") else ""))
+              for _, item, value, _ in response_curves.scale_rows(event, way) if item.startswith(("Scale", "Mean"))),
             ("Fit of X to the NBC spectrum", fit(x)), ("Fit of Y to the NBC spectrum", fit(y)),
             ("Whole record", f"{max(float(r['matched_end_time_s']) for r in (x, y)):.2f} s, step {x['matched_dt_s']} s"),
             ("Calculated seconds", f"{start:g} to {start + length:g} s ({length:g} s, part {part} of {len(pieces)})"),
@@ -458,7 +462,7 @@ class RunQueue:
         from tkinter import ttk
 
         self.outputs, self.root, self.pool = Path(outputs), Path(outputs, QUEUE), pool
-        self.rows, self.live, self.values, self.sizes, self.pages, self.left = [], {}, {}, {}, {}, ""
+        self.rows, self.live, self.values, self.sizes, self.pages, self.left, self.bar_sets = [], {}, {}, {}, {}, "", {}
         self.box = box = ttk.Frame(book, name="run_queue", padding=(0, 6))
         self.note = ttk.Label(box, foreground="#8d4100", wraplength=1300, text="Select a run to see its data. Hold Ctrl or Shift to select more than one.")
         self.note.pack(fill="x", pady=(2, 4))
@@ -486,7 +490,7 @@ class RunQueue:
         filters = ttk.Frame(box)
         filters.pack(fill="x", pady=(2, 4))
         for name, options in (("Earthquake", ("All", *dict.fromkeys(e for e, _, _ in peak_window.RUN_ORDER))), ("Direction", ("All", "YX", "XY")),
-                              ("Layout", ("All", *(f"M{k}" for k in range(7)))), ("Show", tuple(SHOW))):
+                              ("Layout", ("All", *(f"M{k}" for k in range(7)))), ("Bars", ("All", "latest", "earlier")), ("Show", tuple(SHOW))):
             ttk.Label(filters, text=name).pack(side="left", padx=(0, 3))
             self.values[name] = tk.StringVar(box, options[0])
             choice = ttk.Combobox(filters, textvariable=self.values[name], values=options, state="readonly", width=12)
@@ -657,6 +661,7 @@ class RunQueue:
                 r["left_h"] = float(now["Left h"])
             except (KeyError, ValueError):
                 r["left_h"] = None
+        self.bar_sets = {r["name"]: bars(self.root, r) for r in self.rows}
         state = trial_runs.queue_state(self.outputs)
         places = run_order.read(self.root)["workers"] or 4
         self.workers.set(str(places))
@@ -677,7 +682,7 @@ class RunQueue:
         elif r["state"] == "RUNNING" and not now.get("Time s"):
             word = "Building"
         check = ("above: " + ", ".join(map(str, done["above"])) if done.get("above") else str(done.get("highest_check", ""))).replace("_", " ")
-        return (r["place"], r["layout"], r["event"], r["orientation"], r["part"], f"{start:g} to {start + length:g}", word, bars(self.root, r),
+        return (r["place"], r["layout"], r["event"], r["orientation"], r["part"], f"{start:g} to {start + length:g}", word, self.bar_sets.get(r["name"], ""),
                 now.get("Time s") or (f"{length:g} / {length:g}" if r["state"] == "DONE" else f"0 / {length:g}"), now.get("Left h", ""),
                 done.get("highest_use", ""), check, done.get("drift_X_percent", now.get("Drift X %", "")), done.get("drift_Y_percent", now.get("Drift Y %", "")),
                 "yes" if r.get("root") and done or next((self.root / "Published").glob(f"*_{r['layout']}_{r['event'].replace(' ', '-')}_{r['orientation']}_{r['part']}.json"), None) else ""), tag
@@ -685,7 +690,7 @@ class RunQueue:
     def fill(self):
         """Show the runs that fit the filters. [REF docs/source/components/ui/run_queue.py.md]"""
         v = {k: s.get() for k, s in self.values.items()}
-        rows = [r for r in self.rows if shown(r, v["Earthquake"], v["Direction"], v["Layout"], v["Show"])]
+        rows = [r for r in self.rows if shown(r, v["Earthquake"], v["Direction"], v["Layout"], v["Show"], v["Bars"], self.bar_sets.get(r["name"], ""))]
         names = {r["name"] for r in rows}
         for key in self.table.get_children():
             if key not in names:

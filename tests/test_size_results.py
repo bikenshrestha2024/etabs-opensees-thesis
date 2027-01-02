@@ -124,7 +124,7 @@ def test_every_run_names_its_bars_and_has_its_joints():
     joints = {r["run"]: sizes.number(r["use"]) for r in data["Checks"] if r["check"] == "joint_shear"}
     assert joints.keys() == {r["run"] for r in data["Response"]} and all(0 < v < 1 for v in joints.values())
     heads, rows = sizes.table(data, sizes.VIEWS[1], sizes.ALL)
-    assert {row[heads.index("Bars")] for row in rows} <= {"earlier", "new"}
+    assert {row[heads.index("Bars")] for row in rows} <= {"earlier", "latest"}
     assert sizes.number(next(r for r in data["Sizes"] if r["member"] == "Joints")["nonlinear_use"]) == pytest.approx(max(joints.values()), abs=1e-3)
 
 
@@ -155,6 +155,23 @@ def test_every_view_has_a_table_and_a_drawing(view):
     assert any(ax.patches or ax.images for ax in figure.axes)
 
 
+def test_gravity_esm_mrsm_and_nltha_have_their_own_view_and_strength():
+    data = sizes.read(sizes.FOLDER)
+    linear = [r for r in data["Linear"] if r["state"] == "ULS"]
+    highest = {}
+    for view in sizes.METHODS:
+        heads, rows = sizes.table(data, view)
+        assert "concrete not confined" in sizes.STRENGTH[view] and heads[2:9] == sizes.LAYOUTS
+        for r in rows:
+            if r[1] == "D/C ratio":
+                assert 0 < float(r[9]) <= 1, r
+                highest[r[0]] = max(highest.get(r[0], 0), float(r[9]))
+    for name, column in (("Columns", "use_Columns"), ("Coupling beams", "use_Coupling beams"), ("Steel braces", "use_Steel braces")):
+        assert highest[name] == pytest.approx(max(sizes.number(r[column]) or 0 for r in linear), abs=.006)       # the three parts give the value of the whole table
+    heads, rows = sizes.table(data, sizes.VIEWS[4])
+    assert "concrete confined" in sizes.STRENGTH[sizes.VIEWS[4]] and len(rows) == 9 and all(r[3] in ("PASS", "FAIL") for r in rows)
+
+
 def test_one_earthquake_can_be_chosen():
     data = sizes.read(sizes.FOLDER)
     assert "Chi-Chi YX" in sizes.sets(data)
@@ -166,8 +183,11 @@ def test_layout_earthquake_and_direction_filter_every_view():
     data = sizes.read(sizes.FOLDER)
     for view in sizes.VIEWS[1:]:
         heads, rows = sizes.table(sizes.only(data, "M3"), view, sizes.ALL)
-        assert rows and len(rows) < len(sizes.table(data, view, sizes.ALL)[1]) or view == sizes.VIEWS[2]
+        assert rows and rows != sizes.table(data, view, sizes.ALL)[1]
         assert sizes.figure(sizes.only(data, "M3"), view, sizes.ALL).axes
+    for bars in ("latest", "earlier"):
+        kept = sizes.only(data, sizes.EVERY, bars)
+        assert {r[4] for r in sizes.table(kept, sizes.VIEWS[1])[1]} == {bars} and {r["run"] for r in kept["Checks"]} == {r["run"] for r in kept["Response"]}
     _, rows = sizes.table(data, sizes.VIEWS[1], "YX")
     assert rows and {r[2] for r in rows} == {"YX"}
     _, rows = sizes.table(data, sizes.VIEWS[1], "Chi-Chi")
@@ -289,6 +309,20 @@ def test_damper_peaks_keep_each_schedule_and_storey_separate(script):
     changed = {(r["layout"], r["bars"]): r for r in script.damper_peaks(data)}
     assert changed["M2", "new"]["stroke"] is None and changed["M2", "new"]["stroke_at"] == "Check data"
     assert changed["M2", "earlier"] == peaks["M2", "earlier"]
+
+
+def test_excel_has_one_sheet_for_every_method_and_for_the_dampers(script):
+    data = sizes.read(sizes.FOLDER)
+    made = script.tables(data)
+    methods = made["By method"].rows
+    assert {r["member"] for r in methods} >= {"Beams", "Columns", "Shear walls", "Coupling beams", "Steel braces"}
+    assert all(r[k] is None or 0 < r[k] <= 1 for r in methods for k in ("Gravity", "ESM", "MRSM", "NLTHA"))
+    dampers = made["Damper results"].rows
+    runs = {r["run"] for r in data["Response"] if r["layout"] in ("M2", "M4", "M6")}
+    assert {r["run"] for r in dampers} == runs and len(dampers) == sum(4 if "_M6_" in r else 2 for r in runs)
+    highest = {r["run"]: sizes.number(r["use"]) for r in data["Checks"] if r["check"] == "damper_force"}
+    for run in runs:                                                          # the new table and the member check give the same ratio
+        assert max(r["force_use"] for r in dampers if r["run"] == run) == pytest.approx(highest[run], abs=1e-4)
 
 
 def test_excel_and_word_name_the_clause_of_every_check(tmp_path, script):

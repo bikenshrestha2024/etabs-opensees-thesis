@@ -12,7 +12,7 @@ Resolution rules and the full citation of every source that is not in the master
 | ANSI/AISC 341-22 | OFFICIAL_DOCUMENTATION | American Institute of Steel Construction (2022) ANSI/AISC 341-22: Seismic Provisions for Structural Steel Buildings. §H6, printed pp. 9.1-124 to 9.1-128, commentary pp. 9.1-399 to 9.1-401 | `buckling_braces` (1), `composite_shear` (1), `record_demands` (1), `wall_steel_plates` (5) |
 | ANSI/AISC 342-22 | OFFICIAL_DOCUMENTATION | American Institute of Steel Construction (2022) ANSI/AISC 342-22: Seismic Provisions for Evaluation and Retrofit of Existing Structural Steel Buildings. §C3.3a.1, printed p. 32; Table C3.4, printed pp. 38-39; §C6, printed pp. 89-92; commentary p. 169 | `buckling_braces` (1), `record_demands` (1) |
 | ANSI/AISC 360-22 | OFFICIAL_DOCUMENTATION | American Institute of Steel Construction (2022) ANSI/AISC 360-22: Specification for Structural Steel Buildings. §B4.1b, printed p. 16.1-22; §E3, printed pp. 16.1-40 to 41; §I8.3, printed pp. 16.1-116 to 119 | `buckling_braces` (1) |
-| ASCE/SEI 7-22 | OFFICIAL_DOCUMENTATION | American Society of Civil Engineers (2022) ASCE/SEI 7-22: Minimum Design Loads and Associated Criteria for Buildings and Other Structures. Eq. 16.4-1, printed p. 190 | `aci_wall_shear` (2) |
+| ASCE/SEI 7-22 | OFFICIAL_DOCUMENTATION | American Society of Civil Engineers (2022) ASCE/SEI 7-22: Minimum Design Loads and Associated Criteria for Buildings and Other Structures. Eq. 16.4-1, printed p. 190; §18.2.4.6, printed p. 207 | `aci_wall_shear` (2), `damper_response` (1) |
 | Carreño et al. 2020 | INDEXED | Carreño R., Lotfizadeh K.H., Conte J.P., Restrepo J.I. (2020) Material Model Parameters for the Giuffrè-Menegotto-Pinto Uniaxial Steel Stress-Strain Model, J. Struct. Eng. 146(2):04019205, doi:10.1061/(ASCE)ST.1943-541X.0002505 | `steel02_carreno_reference` (1) |
 | Chang & Mander 1994 | INDEXED | Chang G.A., Mander J.B. (1994) Seismic Energy Based Fatigue Damage Analysis of Bridge Columns Part I, NCEER-94-0006 | `concretecm_correction` (1) |
 | Charney 2008 | INDEXED | Charney F.A. (2008) Unintended Consequences of Modeling Damping in Structures, J. Struct. Eng. 134(4):581-592, doi:10.1061/(ASCE)0733-9445(2008)134:4(581) | `building_exploratory` (3), `damping_regions` (4), `energy_balance` (1), `runner_and_gui` (2) |
@@ -92,6 +92,7 @@ None.
 | `coupling_beam_probe` | 656 | 12 | yes | L112, L189, OpenSees documentation | 6 |
 | `damped_nltha_input_register` | 116 | 4 | yes | OpenSees documentation | 3 |
 | `damped_outrigger` | 1065 | 26 | yes | NBC105-2025 | 24 |
+| `damper_response` | 84 | 5 | yes | ASCE/SEI 7-22 | 4 |
 | `damping_regions` | 237 | 17 | yes | Charney 2008, Chopra textbook, L045, L046, L301, LATBSDC 2020, NBC105-2025, OpenSees documentation, PEER TBI 2017, Zareian & Medina 2010 | 0 |
 | `depth650_cache` | 59 | 2 | yes | - | 2 |
 | `depth650_sections` | 500 | 4 | yes | NBC105-2025 | 3 |
@@ -135,7 +136,7 @@ None.
 | `report_figures` | 377 | 19 | yes | - | 19 |
 | `report_tables` | 909 | 10 | yes | ACI 318-25, NBC105-2025 | 9 |
 | `research_building_materials` | 705 | 16 | yes | IS 456:2000, L031, Mander et al. 1988, NBC105-2025, OpenSees documentation, PEER 2015/12, R01 | 9 |
-| `result_book` | 938 | 15 | yes | NBC105-2025 | 14 |
+| `result_book` | 948 | 15 | yes | NBC105-2025 | 14 |
 | `run_health` | 260 | 11 | yes | - | 11 |
 | `run_page` | 295 | 8 | yes | - | 8 |
 | `run_report` | 838 | 5 | yes | - | 5 |

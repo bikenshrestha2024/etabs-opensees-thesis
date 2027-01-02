@@ -1126,6 +1126,7 @@ Date,Editor,Model,Title,Path
 2027-01-01,Claude Code,claude-opus-5-6,"The speed of the runs looks slower than before. Check it, check all results for discrepancies and correct them",engineering/agent_edits/2027-01-01/20270101_TIME_LEFT.json
 2027-01-01,Claude Code,claude-opus-5-6,Find the stirrup that is missing in the overview of column 100,engineering/agent_edits/2027-01-01/20270101_VISIBLE_STIRRUPS.json
 2027-01-01,Claude Code,claude-opus-5-6,"Walls along Y had no drawing. Lengths of boundary elements and central part, checked against the code. Why number 46 was missing in OpenSees",engineering/agent_edits/2027-01-01/20270101_WALL_DRAWINGS.json
+2027-01-01,Claude Code,claude-opus-5-6,"Direction and scale factor of the earthquakes, bars filter, separate views for gravity, ESM, MRSM and NLTHA, damper tab with hysteresis curv",engineering/agent_edits/2027-01-01/20270102_DAMPERS_CURVES_METHODS.json
 2027-01-01,Claude Code,claude-opus-5-6,Check the finished Northridge XY results and compare M0 to M6,engineering/agent_edits/2027-01-01/20270102_NORTHRIDGE_SET.json
 2027-01-01,Claude Code,claude-opus-5-6,"Check the finished M5 and M6 Northridge YX results, and publish M5, which GitHub refused at 01:23",engineering/agent_edits/2027-01-01/20270102_SIGNED_IN_LIST.json
 2027-01-01,Claude Code,claude-opus-5-6,"All new runs in the queue use the latest bars, and the form says so. Found while the form was checked after f5104a40a of Codex",engineering/agent_edits/2027-01-01/20270102_WAITING_BARS.json

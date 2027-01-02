@@ -11,7 +11,8 @@ from typing import NamedTuple
 from components.ui import table_filters, trial_t3_reports
 from components.ui.trial_sizes import _ranges, _schedule, _signature
 
-_FAMILIES = ("Beam", "Column", "Shear wall", "Steel plate", "Coupling beam", "Brace", "FVD")
+_FAMILIES = ("Beam", "Coupling beam", "Diagonals", "Column", "Shear wall", "Steel plate", "Brace", "FVD")
+_NAMES = {"Coupling beam": "Coupling beam size", "Diagonals": "Coupling beam diagonals"}
 _BAR_FAMILIES = ("Beam", "Column", "Shear wall", "Coupling beam")
 
 
@@ -34,7 +35,10 @@ def _counts(items, diagonals=False):
         if r.family in _FAMILIES:
             # One concrete beam can have several reinforcement zones.
             objects = members[r.family, r.floor]
-            if objects.setdefault(r.member, r.size) != r.size:
+            size = r.size
+            if r.family == "Coupling beam" and r.detail.endswith(" mm clear"):
+                size += f", clear span {float(r.detail.removesuffix(' mm clear').rpartition(' ')[2]):,.0f} mm"
+            if objects.setdefault(r.member, size) != size:
                 raise ValueError(f"Conflicting sections on {r.member}")
             if diagonals and r.family == "Coupling beam":
                 members["Diagonals", r.floor][r.member] = r.detail or "Unknown"
@@ -44,7 +48,7 @@ def _counts(items, diagonals=False):
 
 def _rows(columns, *, diagonals=False):
     data = [_counts(items, diagonals) for items in columns]
-    families = (*_FAMILIES, "Diagonals") if diagonals else _FAMILIES
+    families = [f for f in _FAMILIES if diagonals or f != "Diagonals"]
     for family in families:
         floors = sorted({s for col in data if col for k, s in col if k == family})
         groups = defaultdict(list)
@@ -131,7 +135,8 @@ class Comparison:
         self.summary = ttk.Label(tools, foreground="#09576b")
         self.summary.pack(side="left")
         self.given = ()
-        self.filters = table_filters.Filters(tools, ("Layout", "Earthquake", "Direction"), lambda: self.update(self.given))
+        self.bar_sets = {}                                                    # {name of the run: latest or earlier}, given by the run queue
+        self.filters = table_filters.Filters(tools, ("Layout", "Earthquake", "Direction", "Bars"), lambda: self.update(self.given))
         self.filters.box.pack(side="left", padx=(14, 0))
         self.changes = tk.BooleanVar(box)
         self.show_bars = tk.BooleanVar(box)
@@ -209,7 +214,7 @@ class Comparison:
         named = []
         for path, text in self.given:                                         # text is ("M2 · Final sizes", "Kobe XY · Part 1", time)
             event, _, direction = text[1].partition(" · ")[0].rpartition(" ")
-            named.append(dict(pair=(path, text), Layout=text[0].partition(" · ")[0], Earthquake=event, Direction=direction))
+            named.append(dict(pair=(path, text), Layout=text[0].partition(" · ")[0], Earthquake=event, Direction=direction, Bars=self.bar_sets.get(Path(path).parent.name, "—")))
         self.filters.offer(named)
         columns = [r["pair"] for r in self.filters.keep(named)]
         labels = dict(sorted(columns, key=lambda pair: (pair[1][:2], str(pair[0]))))
@@ -279,7 +284,7 @@ class Comparison:
         count = sum(r.different for r in self.rows)
         summary = (f"Assigned sizes   ·   {len(self.labels)} of {len(self.given)} running   ·   {len(self.data)} schedules loaded"
                    f"   ·   {count} rows differ in size or count")
-        if (self.root / "Study42/Trials/PAUSE_STARTS").exists():
+        if any("L5R40" in title for title, _, _ in self.labels.values()) and (self.root / "Study42/Trials/PAUSE_STARTS").exists():
             summary += "     |     L5R40 · New starts held"
         self.summary.configure(text=summary)
         self.header.delete("all")
@@ -322,7 +327,7 @@ class Comparison:
             palette = ("#e0f1f7", "#ffe5a4", "#ecdfff", "#d7f2e5", "#f8dddd")
             freq = Counter(v for v in row.values if v is not None)
             colors = {v: palette[i % len(palette)] for i, (v, _) in enumerate(freq.most_common())}
-            label = f"{row.family}   ·   {row.where}"
+            label = f"{_NAMES.get(row.family, row.family)}   ·   {row.where}"
             if j >= first_bar or row.family.endswith(" bars"):
                 label = row.family + "\n" + row.where
             text = [self.fixed.create_text(9, y + 4, text=label, width=self.left - 17, anchor="nw",
@@ -356,6 +361,7 @@ class Comparison:
             self.across.grid()
         else:
             self.across.grid_remove()
+        y = max(y, self.table.winfo_height())                                 # a lower region could be pulled down, with an empty band above the first row
         self.table.configure(scrollregion=(0, 0, self.width*n, y))
         self.fixed.configure(scrollregion=(0, 0, self.left, y))
         self.header.configure(scrollregion=(0, 0, self.width*n, self.top))

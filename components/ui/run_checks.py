@@ -37,7 +37,7 @@ def _responses(data):
 def _bars(run, row):
     if not run or any(str(run.get(k)) != str(row[k]) for k in ("layout", "event", "direction", "part")):
         return "—"
-    return (run.get("bars") or "").strip() or "—"
+    return size_results.bar_name((run.get("bars") or "").strip())
 
 
 def rows(data):
@@ -107,11 +107,26 @@ def _references(data, folder):
     return sorted((r for entries in found.values() for r in entries), key=lambda r: -r["use"])
 
 
+def explain(name, found):
+    """What the group "Interaction and joints" means, in plain words and with its highest values. [REF docs/source/components/ui/run_checks.py.md]"""
+    if name != "Interaction and joints":
+        return ""
+    top = lambda key: next((f"highest {r['use']:.2f}" for r in found if r["key"] == key and r["use"] >= 0), "no value")
+    above = sum(r["Result"] == "Review >1" for r in found)
+    return ("Interaction: a column or wall carries axial force and bending at the same time. D/C compares both together with the strength of the section.   "
+            f"Joint: the block where a beam crosses a column. D/C compares the shear in this block with its strength ({top('joint_shear')}).\n"
+            f"{above} yellow row{'s' * (above != 1)} \"Review >1\": no failure. The steel plate in the wall begins to yield there. NLTHA allows yielding, and then the strain of the plate decides. "
+            f"That check passes ({top('plate_strain')} of its limit)." if above else
+            "Interaction: a column or wall carries axial force and bending at the same time. D/C compares both together with the strength of the section.   "
+            f"Joint: the block where a beam crosses a column. D/C compares the shear in this block with its strength ({top('joint_shear')}).")
+
+
 def group(found, name):
-    """The rows of one group of checks. [REF docs/source/components/ui/run_checks.py.md]"""
-    return [r for r in found if (bool(r.get("reference")) == (name == "Published references")
+    """The rows of one group of checks. The deciding checks stand before the comparisons. [REF docs/source/components/ui/run_checks.py.md]"""
+    mine = [r for r in found if (bool(r.get("reference")) == (name == "Published references")
                                  or name == "Interaction and joints" and r["key"] == "plate_use")
             and (not GROUPS[name] or r["key"] in GROUPS[name])]
+    return sorted(mine, key=lambda r: bool(r.get("reference")))
 
 
 class RunChecks:
@@ -137,6 +152,8 @@ class RunChecks:
         self.count.pack(side="left")
         self.filters = table_filters.Filters(box, FILTERS, self.fill)
         self.filters.box.pack(fill="x", pady=(0, 4))
+        self.words = ttk.Label(box, foreground="#0b5563", wraplength=1440, justify="left")
+        self.words.pack(fill="x", pady=(0, 4))
         self.source = ttk.Label(box, foreground="#09576b", wraplength=1400, justify="left")
         self.source.pack(side="bottom", fill="x", pady=(4, 0))
         frame = ttk.Frame(box)
@@ -179,6 +196,7 @@ class RunChecks:
     def fill(self):
         """Show the rows that fit the group and the filters. [REF docs/source/components/ui/run_checks.py.md]"""
         mine = group(self.rows, self.show.get())
+        self.words.configure(text=explain(self.show.get(), mine))
         self.filters.offer(mine)
         self.drawn = self.filters.keep(mine)
         self.grid.delete(*self.grid.get_children())

@@ -16,7 +16,7 @@
 | Dampers | 3,000 kN, ±125 mm | — | 0.88 | Keep | Force over the rating, with margins | M2 Kocaeli XY | 13 |
 | Storeys | Drift limit 2.5 % | 0.49 | 0.45 | Keep | Drift over 2.5 % | M0 Northridge XY | 18 |
 
-## Drift, displacement, base shear
+## NLTHA: drift, displacement, base shear
 
 | Layout | Earthquake | Direction | Part | Bars | Seconds | Top X (mm) | Top Y (mm) | Drift X (%) | Drift Y (%) | Base shear X (kN) | Base shear Y (kN) | Highest D/C | Of |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -39,24 +39,24 @@
 | M2 | Northridge | YX | 1 | earlier | 6.5 | 455 | 652 | 0.61 | 0.86 | 61,829 | 56,154 | 0.79 | Dampers: force over the rating, with margins |
 | M3 | Northridge | YX | 1 | earlier | 6.5 | 438 | 706 | 0.64 | 0.96 | 67,886 | 63,104 | 0.75 | Shear walls: shear of one pier, plate alone, with safety factors |
 | M4 | Northridge | YX | 1 | earlier | 6.5 | 450 | 676 | 0.64 | 0.90 | 65,270 | 59,853 | 0.75 | Dampers: force over the rating, with margins |
-| M5 | Northridge | YX | 1 | new | 6.5 | 425 | 684 | 0.63 | 0.92 | 68,692 | 73,722 | 0.79 | Columns: axial force over 0.80 P0 |
-| M6 | Northridge | YX | 1 | new | 6.5 | 431 | 670 | 0.61 | 0.89 | 66,657 | 69,073 | 0.75 | Columns: axial force over 0.80 P0 |
-| M0 | Chi-Chi | XY | 1 | new | 4.0 | 554 | 526 | 0.79 | 0.77 | 62,538 | 62,051 | 0.68 | Shear walls: residual shear in RC and jamb links over the RC reference |
-| M1 | Chi-Chi | XY | 1 | new | 4.0 | 533 | 510 | 0.81 | 0.76 | 66,219 | 61,336 | 0.67 | Shear walls: residual shear in RC and jamb links over the RC reference |
-| M2 | Chi-Chi | XY | 1 | new | 4.0 | 545 | 518 | 0.78 | 0.76 | 62,607 | 61,323 | 0.75 | Dampers: force over the rating, with margins |
-| M3 | Chi-Chi | XY | 1 | new | 4.0 | 527 | 503 | 0.85 | 0.75 | 68,117 | 60,839 | 0.67 | Shear walls: residual shear in RC and jamb links over the RC reference |
-| M4 | Chi-Chi | XY | 1 | new | 4.0 | 541 | 510 | 0.83 | 0.74 | 65,910 | 60,490 | 0.69 | Dampers: force over the rating, with margins |
-| M5 | Chi-Chi | XY | 1 | new | 4.0 | 494 | 498 | 0.85 | 0.75 | 65,400 | 73,559 | 0.69 | Columns: axial force over 0.80 P0 |
-| M6 | Chi-Chi | XY | 1 | new | 4.0 | 517 | 504 | 0.83 | 0.73 | 64,245 | 66,816 | 0.80 | Dampers: force over the rating, with margins |
-| M0 | Northridge | XY | 1 | new | 6.0 | 439 | 825 | 0.57 | 1.13 | 61,479 | 66,413 | 0.71 | Shear walls: residual shear in RC and jamb links over the RC reference |
-| M1 | Northridge | XY | 1 | new | 6.0 | 396 | 806 | 0.54 | 1.10 | 63,548 | 67,949 | 0.69 | Columns: bending in both directions with axial force over the confined strength |
-| M2 | Northridge | XY | 1 | new | 6.0 | 427 | 804 | 0.55 | 1.10 | 62,194 | 66,293 | 0.79 | Dampers: force over the rating, with margins |
-| M3 | Northridge | XY | 1 | new | 6.0 | 378 | 790 | 0.53 | 1.08 | 63,583 | 69,125 | 0.81 | Shear walls: shear of one pier, plate alone, with safety factors |
-| M4 | Northridge | XY | 1 | new | 6.0 | 397 | 796 | 0.54 | 1.10 | 64,199 | 67,751 | 0.73 | Dampers: force over the rating, with margins |
-| M5 | Northridge | XY | 1 | new | 6.0 | 360 | 750 | 0.57 | 1.00 | 62,375 | 70,347 | 0.79 | Shear walls: shear of one pier, plate alone, with safety factors |
-| M6 | Northridge | XY | 1 | new | 6.0 | 381 | 766 | 0.57 | 1.03 | 62,947 | 67,708 | 0.75 | Dampers: force over the rating, with margins |
+| M5 | Northridge | YX | 1 | latest | 6.5 | 425 | 684 | 0.63 | 0.92 | 68,692 | 73,722 | 0.79 | Columns: axial force over 0.80 P0 |
+| M6 | Northridge | YX | 1 | latest | 6.5 | 431 | 670 | 0.61 | 0.89 | 66,657 | 69,073 | 0.75 | Columns: axial force over 0.80 P0 |
+| M0 | Chi-Chi | XY | 1 | latest | 4.0 | 554 | 526 | 0.79 | 0.77 | 62,538 | 62,051 | 0.68 | Shear walls: residual shear in RC and jamb links over the RC reference |
+| M1 | Chi-Chi | XY | 1 | latest | 4.0 | 533 | 510 | 0.81 | 0.76 | 66,219 | 61,336 | 0.67 | Shear walls: residual shear in RC and jamb links over the RC reference |
+| M2 | Chi-Chi | XY | 1 | latest | 4.0 | 545 | 518 | 0.78 | 0.76 | 62,607 | 61,323 | 0.75 | Dampers: force over the rating, with margins |
+| M3 | Chi-Chi | XY | 1 | latest | 4.0 | 527 | 503 | 0.85 | 0.75 | 68,117 | 60,839 | 0.67 | Shear walls: residual shear in RC and jamb links over the RC reference |
+| M4 | Chi-Chi | XY | 1 | latest | 4.0 | 541 | 510 | 0.83 | 0.74 | 65,910 | 60,490 | 0.69 | Dampers: force over the rating, with margins |
+| M5 | Chi-Chi | XY | 1 | latest | 4.0 | 494 | 498 | 0.85 | 0.75 | 65,400 | 73,559 | 0.69 | Columns: axial force over 0.80 P0 |
+| M6 | Chi-Chi | XY | 1 | latest | 4.0 | 517 | 504 | 0.83 | 0.73 | 64,245 | 66,816 | 0.80 | Dampers: force over the rating, with margins |
+| M0 | Northridge | XY | 1 | latest | 6.0 | 439 | 825 | 0.57 | 1.13 | 61,479 | 66,413 | 0.71 | Shear walls: residual shear in RC and jamb links over the RC reference |
+| M1 | Northridge | XY | 1 | latest | 6.0 | 396 | 806 | 0.54 | 1.10 | 63,548 | 67,949 | 0.69 | Columns: bending in both directions with axial force over the confined strength |
+| M2 | Northridge | XY | 1 | latest | 6.0 | 427 | 804 | 0.55 | 1.10 | 62,194 | 66,293 | 0.79 | Dampers: force over the rating, with margins |
+| M3 | Northridge | XY | 1 | latest | 6.0 | 378 | 790 | 0.53 | 1.08 | 63,583 | 69,125 | 0.81 | Shear walls: shear of one pier, plate alone, with safety factors |
+| M4 | Northridge | XY | 1 | latest | 6.0 | 397 | 796 | 0.54 | 1.10 | 64,199 | 67,751 | 0.73 | Dampers: force over the rating, with margins |
+| M5 | Northridge | XY | 1 | latest | 6.0 | 360 | 750 | 0.57 | 1.00 | 62,375 | 70,347 | 0.79 | Shear walls: shear of one pier, plate alone, with safety factors |
+| M6 | Northridge | XY | 1 | latest | 6.0 | 381 | 766 | 0.57 | 1.03 | 62,947 | 67,708 | 0.75 | Dampers: force over the rating, with margins |
 
-## Gravity, ESM and MRSM
+## Gravity, ESM and MRSM together
 
 | Layout | State | Period (s) | Base shear X (kN) | Base shear Y (kN) | Drift limit (%) | ESM drift X (%) | ESM drift Y (%) | ESM top X (mm) | ESM top Y (mm) | MRSM drift X (%) | MRSM drift Y (%) | MRSM top X (mm) | MRSM top Y (mm) | Beams | Columns | Joints | Shear walls | Coupling beams | Steel braces | Storeys |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -127,4 +127,4 @@
 - The layouts have different finished runs. Compare them within one earthquake.
 - The runs are short intervals in one direction. They are sizing trials and no design approval.
 
-Tables: [Sizes](Sizes.csv), [Response](Response.csv), [Checks](Checks.csv), [Results](Results.csv), [Linear](Linear.csv). Written by `size_report.py`.
+Tables: [Sizes](Sizes.csv), [Response](Response.csv), [Checks](Checks.csv), [Results](Results.csv), [Linear](Linear.csv), [Methods](Methods.csv) (gravity, ESM and MRSM apart), [Dampers](Dampers.csv). Written by `size_report.py`.

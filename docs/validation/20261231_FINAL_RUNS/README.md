@@ -104,6 +104,7 @@ python -B docs/validation/20261230_OUTRIGGER_BEAMS/nonlinear_publish.py <outputs
 python -B docs/validation/20261231_FINAL_RUNS/verify_members.py <outputs>
 python -B docs/validation/20261231_FINAL_RUNS/size_report.py <outputs>
 python -B docs/validation/20261231_FINAL_RUNS/size_report.py <outputs> --linear <results of check_trials.py>
+python -B docs/validation/20261231_FINAL_RUNS/linear_methods.py <outputs>      # gravity, ESM and MRSM apart, for Methods.csv
 ```
 
 ## Member review of every finished run

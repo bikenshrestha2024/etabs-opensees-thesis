@@ -19,11 +19,17 @@ Third tab of the run form. It answers one question: do the sizes hold in every r
 | View | Shows |
 | --- | --- |
 | Sizes and D/C ratios | Size of every member kind, highest use in gravity, ESM and MRSM, highest use in the nonlinear runs with its run and storey, and the decision |
-| Drift, displacement, base shear | Every finished run: top storey displacement, largest storey drift and largest base shear in X and Y, and the highest D/C ratio |
-| D/C ratio by layout | All checks for M0 to M6, also the shear of the joints |
-| Gravity, ESM and MRSM | Period, base shear, drift and top displacement at ULS and SLS, and the use of every member |
+| NLTHA: drift, displacement, base shear | Every finished run: top storey displacement, largest storey drift and largest base shear in X and Y, and the highest D/C ratio |
+| NLTHA: D/C ratio by layout | All checks for M0 to M6, also the shear of the joints |
+| Gravity, ESM and MRSM together | Period, base shear, drift and top displacement at ULS and SLS, and the use of every member |
+| NLTHA only | Highest check of every member in the nonlinear runs, with its run, bars, storey and clause |
+| Gravity only, ESM only, MRSM only | D/C ratio of every member in M0 to M6 for the load cases of that method alone, with place and load case. ESM and MRSM also have drift, top displacement and base shear |
 
-Layout, earthquake and direction can be chosen in every view. Gravity, ESM and MRSM have no earthquake, so only the layout counts there. A D/C ratio is demand over limit, and 1.00 is the limit. Choose one earthquake to compare the layouts, because they have different finished runs.
+A line above the table names the strength. Gravity, ESM and MRSM use the unconfined design strength: 20.1 MPa for the concrete and 478.5 MPa for the bars. NLTHA uses the confined concrete (39.6 to 63.4 MPa), 36 MPa in the cover and 550 MPa in the bars.
+
+The values of the single methods are in `Methods.csv`. [linear_methods.py](../../../validation/20261231_FINAL_RUNS/linear_methods.py) writes it from the member checks of all seven layouts and stops when its highest value differs from `Linear.csv`. Hoops, joints and the horizontal wall bars have no load case of their own, because they are designed for the strength of the member. They stay in the view with all methods together.
+
+Layout, earthquake, direction and bars can be chosen. **Latest** and **earlier** are the two bar sets of the runs. Gravity, ESM and MRSM have no earthquake and use the latest bars, so only the layout counts there. A D/C ratio is demand over limit, and 1.00 is the limit. Choose one earthquake to compare the layouts, because they have different finished runs.
 
 ## Where the values come from
 

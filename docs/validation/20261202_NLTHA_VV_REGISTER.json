@@ -871,6 +871,7 @@
     "composite_shear.py": "Reads saved pier forces and compares the shear of concrete and steel plate. A screen, not acceptance.",
     "concretecm_correction.py": "Corrects two programming errors in the OpenSees wall concrete, in memory. Checked against a build of the corrected source.",
     "damped_outrigger.py": "Research runs of M0 to M6 with reviewed outrigger FVD legs. Short trials only; not production NLTHA evidence.",
+    "damper_response.py": "Reads force, stroke, speed and energy of the dampers of one finished run for the form and the reports. It changes no result.",
     "depth650_cache.py": "Checks whether a saved modal demand belongs to the same model before a run is counted as a small one. It adds no analysis.",
     "depth650_sections.py": "Gives the Depth650_4000 bar schedule to the confined fibre sections. The solver checks of the other steps apply to it.",
     "designed_reinforcement.py": "Puts calculated bars into the nonlinear sections. Checked on one column section and short trials only.",

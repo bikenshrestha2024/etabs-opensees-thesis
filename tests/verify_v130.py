@@ -7,6 +7,7 @@ from OpenSees_Timing_V130 import timed_outputs
 from OpenSees_Model_Audit_V130 import check_kinematics
 
 class V130(unittest.TestCase):
+    def setUp(self):ops.wipe()
     def tearDown(self):ops.wipe()
     def test_slab_modifiers_preserve_membrane_and_scale_flexure(self):
         E,t,nu=30e6,.15,.2

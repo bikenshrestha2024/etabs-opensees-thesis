@@ -1,0 +1,36 @@
+run,event,direction,scale,factor_m_s2,component_in_X,peak_X_g,difference_X_percent,difference_if_swapped_X_percent,component_in_Y,peak_Y_g,difference_Y_percent,difference_if_swapped_Y_percent
+OutriggerBeamsT3_M0_Loma-Prieta_XY_ULS_1,Loma Prieta,XY,1.0,9.81,A,0.294,0.0,155.4,B,0.34,0.0,134.4
+OutriggerBeamsT3_M1_Gorkha_XY_ULS_1,Gorkha,XY,1.0,9.81,A,0.2954,0.0,174.2,B,0.3687,0.0,139.6
+OutriggerBeamsT3_M2_Kocaeli_XY_ULS_1,Kocaeli,XY,1.0,9.81,A,0.3463,0.0,103.2,B,0.325,0.0,110.0
+OutriggerBeamsT3_M3_Gorkha_XY_ULS_1,Gorkha,XY,1.0,9.81,A,0.2954,0.0,174.2,B,0.3687,0.0,139.6
+OutriggerBeamsT3_M4_Loma-Prieta_XY_ULS_1,Loma Prieta,XY,1.0,9.81,A,0.294,0.0,155.4,B,0.34,0.0,134.4
+OutriggerBeamsT3_M5_Gorkha_XY_ULS_1,Gorkha,XY,1.0,9.81,A,0.2954,0.0,174.2,B,0.3687,0.0,139.6
+OutriggerBeamsT3_M6_Gorkha_XY_ULS_1,Gorkha,XY,1.0,9.81,A,0.2954,0.0,174.2,B,0.3687,0.0,139.6
+OutriggerBeamsT3_M0_Chi-Chi_XY_ULS_1,Chi-Chi,XY,1.0,9.81,A,0.3765,0.0,107.4,B,0.3458,0.0,116.9
+OutriggerBeamsT3_M0_Chi-Chi_YX_ULS_1,Chi-Chi,YX,1.0,9.81,B,0.3458,0.0,116.9,A,0.3765,0.0,107.4
+OutriggerBeamsT3_M0_Northridge_XY_ULS_1,Northridge,XY,1.0,9.81,A,0.3794,0.0,130.0,B,0.4184,0.0,117.9
+OutriggerBeamsT3_M0_Northridge_YX_ULS_1,Northridge,YX,1.0,9.81,B,0.4184,0.0,117.9,A,0.3794,0.0,130.0
+OutriggerBeamsT3_M1_Chi-Chi_XY_ULS_1,Chi-Chi,XY,1.0,9.81,A,0.3765,0.0,107.4,B,0.3458,0.0,116.9
+OutriggerBeamsT3_M1_Chi-Chi_YX_ULS_1,Chi-Chi,YX,1.0,9.81,B,0.3458,0.0,116.9,A,0.3765,0.0,107.4
+OutriggerBeamsT3_M1_Northridge_XY_ULS_1,Northridge,XY,1.0,9.81,A,0.3794,0.0,130.0,B,0.4184,0.0,117.9
+OutriggerBeamsT3_M1_Northridge_YX_ULS_1,Northridge,YX,1.0,9.81,B,0.4184,0.0,117.9,A,0.3794,0.0,130.0
+OutriggerBeamsT3_M2_Chi-Chi_XY_ULS_1,Chi-Chi,XY,1.0,9.81,A,0.3765,0.0,107.4,B,0.3458,0.0,116.9
+OutriggerBeamsT3_M2_Chi-Chi_YX_ULS_1,Chi-Chi,YX,1.0,9.81,B,0.3458,0.0,116.9,A,0.3765,0.0,107.4
+OutriggerBeamsT3_M2_Northridge_XY_ULS_1,Northridge,XY,1.0,9.81,A,0.3794,0.0,130.0,B,0.4184,0.0,117.9
+OutriggerBeamsT3_M2_Northridge_YX_ULS_1,Northridge,YX,1.0,9.81,B,0.4184,0.0,117.9,A,0.3794,0.0,130.0
+OutriggerBeamsT3_M3_Chi-Chi_XY_ULS_1,Chi-Chi,XY,1.0,9.81,A,0.3765,0.0,107.4,B,0.3458,0.0,116.9
+OutriggerBeamsT3_M3_Chi-Chi_YX_ULS_1,Chi-Chi,YX,1.0,9.81,B,0.3458,0.0,116.9,A,0.3765,0.0,107.4
+OutriggerBeamsT3_M3_Northridge_XY_ULS_1,Northridge,XY,1.0,9.81,A,0.3794,0.0,130.0,B,0.4184,0.0,117.9
+OutriggerBeamsT3_M3_Northridge_YX_ULS_1,Northridge,YX,1.0,9.81,B,0.4184,0.0,117.9,A,0.3794,0.0,130.0
+OutriggerBeamsT3_M4_Chi-Chi_XY_ULS_1,Chi-Chi,XY,1.0,9.81,A,0.3765,0.0,107.4,B,0.3458,0.0,116.9
+OutriggerBeamsT3_M4_Chi-Chi_YX_ULS_1,Chi-Chi,YX,1.0,9.81,B,0.3458,0.0,116.9,A,0.3765,0.0,107.4
+OutriggerBeamsT3_M4_Northridge_XY_ULS_1,Northridge,XY,1.0,9.81,A,0.3794,0.0,130.0,B,0.4184,0.0,117.9
+OutriggerBeamsT3_M4_Northridge_YX_ULS_1,Northridge,YX,1.0,9.81,B,0.4184,0.0,117.9,A,0.3794,0.0,130.0
+OutriggerBeamsT3_M5_Chi-Chi_XY_ULS_1,Chi-Chi,XY,1.0,9.81,A,0.3765,0.0,107.4,B,0.3458,0.0,116.9
+OutriggerBeamsT3_M5_Chi-Chi_YX_ULS_1,Chi-Chi,YX,1.0,9.81,B,0.3458,0.0,116.9,A,0.3765,0.0,107.4
+OutriggerBeamsT3_M5_Northridge_XY_ULS_1,Northridge,XY,1.0,9.81,A,0.3794,0.0,130.0,B,0.4184,0.0,117.9
+OutriggerBeamsT3_M5_Northridge_YX_ULS_1,Northridge,YX,1.0,9.81,B,0.4184,0.0,117.9,A,0.3794,0.0,130.0
+OutriggerBeamsT3_M6_Chi-Chi_XY_ULS_1,Chi-Chi,XY,1.0,9.81,A,0.3765,0.0,107.4,B,0.3458,0.0,116.9
+OutriggerBeamsT3_M6_Chi-Chi_YX_ULS_1,Chi-Chi,YX,1.0,9.81,B,0.3458,0.0,116.9,A,0.3765,0.0,107.4
+OutriggerBeamsT3_M6_Northridge_XY_ULS_1,Northridge,XY,1.0,9.81,A,0.3794,0.0,130.0,B,0.4184,0.0,117.9
+OutriggerBeamsT3_M6_Northridge_YX_ULS_1,Northridge,YX,1.0,9.81,B,0.4184,0.0,117.9,A,0.3794,0.0,130.0

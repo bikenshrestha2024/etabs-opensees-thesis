@@ -33,6 +33,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [full_recorders.py](full_recorders.py)
 - [member_histories.py](member_histories.py) saves the response of every member for hysteresis loops.
 - [member_loops.py](member_loops.py) · [Guide](../../docs/source/components/nonlinear_time_history/member_loops.py.md) reads the recorded loop of one member of a finished run.
+- [damper_response.py](damper_response.py) · [Guide](../../docs/source/components/nonlinear_time_history/damper_response.py.md) gives force, stroke, speed and energy of the dampers of one finished run, and their loops.
 - [member_states.py](member_states.py) checks that every member is nonlinear and confined, and lists what yielded.
 - [material_states.py](material_states.py) follows cover, confined core and bars from elastic to crushed.
 - [run_report.py](run_report.py) writes the Excel and Word report with [report_tables.py](report_tables.py) and [report_figures.py](report_figures.py).

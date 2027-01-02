@@ -11,7 +11,7 @@
 | Side view and 3D view of a brace or damper | The bay to scale with its beams, columns and walls. End plates and pins are a sketch |
 | Place | The member in the floor plan and its storey |
 | Stress and strain | Unconfined and confined concrete, and the steel |
-| Hysteresis | The calculated loop, and the recorded loop of a finished run in orange |
+| Hysteresis | The calculated loop, and the recorded loop of a finished run in orange. A small recorded loop is also drawn enlarged in the corner, with its lowest and highest values |
 | Force and speed | The law of a damper |
 
 A wall shows the length of both boundary elements and of the central part, in the section and in the side view. The section of a 4 m or 6 m wall has two parts: the whole wall to scale at the top and one end enlarged below it, so that the bars can be read. The 3D view has the true length. Each boundary element is 0.2 times the wall length, NBC 105:2025 Annex A §5.3(2), printed p. 78.

@@ -212,3 +212,12 @@ def test_a_loop_without_bending_is_left_out():
     assert [ax.get_ylabel() for ax in figure.axes] == ["Moment My (kN·m)"]
     data[:, 0, 0] = data[:, 0, 1] = 0
     assert book._member_loop(run, "BEAM", "Beam") is None
+
+
+def test_every_part_of_every_figure_has_a_legend(tmp_path):
+    _nonlinear(tmp_path / "rc", rows=40)
+    runs = [book.load_run(_run(tmp_path / "tower")), book.load_run(tmp_path / "rc")]
+    drawn = [(name, draw(run)) for run in runs for name, _, draw in book.FIGURES]
+    drawn = [(name, fig) for name, fig in drawn if fig is not None]
+    assert len(drawn) >= 8
+    assert [name for name, fig in drawn if any(ax.has_data() and ax.get_legend() is None for ax in fig.axes)] == []
